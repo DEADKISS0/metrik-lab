@@ -1,0 +1,294 @@
+export type Locale = 'es' | 'en'
+
+export interface Translations {
+  app: { name: string; tagline: string }
+  auth: { loginTitle: string; loginSubtitle: string; loginButton: string; loggingIn: string; error: string }
+  nav: {
+    dashboard: string; clientes: string; proyectos: string; calendario: string
+    equipo: string; gastos: string; reportes: string; configuracion: string; cerrarSesion: string
+  }
+  dashboard: {
+    titulo: string; subtitulo: string; facturacionMes: string; gastosMes: string
+    utilidadNeta: string; proyectosActivos: string; resumenHoy: string; tareasPendientes: string
+    eventosHoy: string; alertas: string; actividadReciente: string; proximasTareas: string
+    sinTareasHoy: string; sinEventosHoy: string
+  }
+  clientes: {
+    titulo: string; subtitulo: string; nuevoCliente: string; editarCliente: string
+    nombre: string; pagoMensual: string; servicios: string; notas: string; color: string
+    activo: string; inactivo: string; sinClientes: string; crearPrimerCliente: string
+    detalle: string; gastos: string; proyectos: string; historial: string
+    confirmarEliminar: string; eliminado: string; creado: string; actualizado: string
+  }
+  proyectos: {
+    titulo: string; subtitulo: string; nuevoProyecto: string; editarProyecto: string
+    titulo_label: string; descripcion: string; cliente: string; sinCliente: string
+    estado: string; prioridad: string; fechaInicio: string; fechaFin: string
+    horasEstimadas: string; horasReales: string; pendiente: string; enProgreso: string
+    revision: string; completado: string; baja: string; media: string; alta: string; urgente: string
+    sinProyectos: string; crearPrimerProyecto: string; tareas: string; nuevaTarea: string
+    arrastrarMover: string; confirmarEliminar: string
+  }
+  calendario: {
+    titulo: string; subtitulo: string; conectarGoogle: string; desconectarGoogle: string
+    conectarDescripcion: string; nuevoEvento: string; editarEvento: string
+    titulo_label: string; descripcion: string; fechaInicio: string; fechaFin: string
+    todoDia: string; cliente: string; sinCliente: string; recordatorio: string
+    minutos: string; horas: string; dia: string; semana: string; mes: string
+    sinEventos: string; hoy: string; eventoCreado: string; eventoActualizado: string
+  }
+  equipo: {
+    titulo: string; subtitulo: string; nuevoColaborador: string; editarColaborador: string
+    nombre: string; rol: string; tarifa: string; tipoTarifa: string; email: string
+    notas: string; porVideo: string; porSesion: string; fijo: string
+    invitar: string; invitacionEnviada: string; sinColaboradores: string
+    crearPrimerColaborador: string; confirmarEliminar: string
+  }
+  gastos: {
+    titulo: string; subtitulo: string; nuevoGasto: string; editarGasto: string
+    concepto: string; monto: string; categoria: string; cliente: string; sinCliente: string
+    fecha: string; comprobante: string; subirComprobante: string; notas: string
+    produccion: string; pauta: string; herramientas: string; viaticos: string; otro: string
+    totalGastos: string; porCategoria: string; exportar: string; sinGastos: string
+    crearPrimerGasto: string; confirmarEliminar: string; eliminado: string
+  }
+  reportes: {
+    titulo: string; subtitulo: string; ingresosVsGastos: string; porCliente: string
+    porCategoria: string; tendenciaMensual: string; topGastos: string; resumen: string
+    mesActual: string; mesAnterior: string; variacion: string; sinDatos: string
+    generarReporte: string; exportarPDF: string; exportarCSV: string
+  }
+  configuracion: {
+    titulo: string; subtitulo: string; perfil: string; notificaciones: string
+    temas: string; idioma: string; calendario: string; googleCalendar: string
+    conectar: string; desconectar: string; conectado: string; noConectado: string
+    notificacionesPopup: string; notificacionesEmail: string; notificacionesAmbas: string
+    sinNotificaciones: string; modoClaro: string; modoOscuro: string; modoNegro: string
+    español: string; inglés: string; guardado: string
+  }
+  common: {
+    guardar: string; cancelar: string; eliminar: string; editar: string; crear: string
+    buscar: string; filtrar: string; limpiar: string; cargarMas: string; cargando: string
+    sinResultados: string; error: string; exito: string; confirmar: string; si: string; no: string
+    todas: string; todos: string; mes: string; semana: string; dia: string; año: string
+    pesos: string; fecha: string; cliente: string; collaborators: string
+  }
+}
+
+const es: Translations = {
+  app: { name: 'Metrik·Lab', tagline: 'Panel interno · confidencial' },
+  auth: {
+    loginTitle: 'Bienvenido a Metrik·Lab',
+    loginSubtitle: 'Tu panel de gestión integral',
+    loginButton: 'Continuar con Google',
+    loggingIn: 'Iniciando sesión...',
+    error: 'Error al iniciar sesión. Intenta de nuevo.'
+  },
+  nav: {
+    dashboard: 'Dashboard', clientes: 'Clientes', proyectos: 'Proyectos',
+    calendario: 'Calendario', equipo: 'Equipo', gastos: 'Gastos',
+    reportes: 'Reportes', configuracion: 'Configuración', cerrarSesion: 'Cerrar sesión'
+  },
+  dashboard: {
+    titulo: 'Vista de hoy', subtitulo: 'Resumen de tu día',
+    facturacionMes: 'Facturación del mes', gastosMes: 'Gastos del mes',
+    utilidadNeta: 'Utilidad neta', proyectosActivos: 'Proyectos activos',
+    resumenHoy: 'Resumen del día', tareasPendientes: 'Tareas pendientes',
+    eventosHoy: 'Eventos de hoy', alertas: 'Alertas',
+    actividadReciente: 'Actividad reciente', proximasTareas: 'Próximas tareas',
+    sinTareasHoy: 'No hay tareas pendientes para hoy', sinEventosHoy: 'No hay eventos programados para hoy'
+  },
+  clientes: {
+    titulo: 'Clientes', subtitulo: 'Gestiona tu cartera de clientes',
+    nuevoCliente: 'Nuevo cliente', editarCliente: 'Editar cliente',
+    nombre: 'Nombre', pagoMensual: 'Pago mensual', servicios: 'Servicios',
+    notas: 'Notas', color: 'Color', activo: 'Activo', inactivo: 'Inactivo',
+    sinClientes: 'Aún no tienes clientes', crearPrimerCliente: 'Crea tu primer cliente para comenzar',
+    detalle: 'Detalle', gastos: 'Gastos', proyectos: 'Proyectos', historial: 'Historial',
+    confirmarEliminar: '¿Eliminar este cliente?', eliminado: 'Cliente eliminado',
+    creado: 'Cliente creado', actualizado: 'Cliente actualizado'
+  },
+  proyectos: {
+    titulo: 'Proyectos', subtitulo: 'Gestiona tus proyectos y tareas',
+    nuevoProyecto: 'Nuevo proyecto', editarProyecto: 'Editar proyecto',
+    titulo_label: 'Título', descripcion: 'Descripción', cliente: 'Cliente',
+    sinCliente: 'Sin cliente', estado: 'Estado', prioridad: 'Prioridad',
+    fechaInicio: 'Fecha inicio', fechaFin: 'Fecha fin',
+    horasEstimadas: 'Horas estimadas', horasReales: 'Horas reales',
+    pendiente: 'Pendiente', enProgreso: 'En progreso', revision: 'Revisión', completado: 'Completado',
+    baja: 'Baja', media: 'Media', alta: 'Alta', urgente: 'Urgente',
+    sinProyectos: 'Aún no tienes proyectos', crearPrimerProyecto: 'Crea tu primer proyecto',
+    tareas: 'Tareas', nuevaTarea: 'Nueva tarea',
+    arrastrarMover: 'Arrastra para mover', confirmarEliminar: '¿Eliminar este proyecto?'
+  },
+  calendario: {
+    titulo: 'Calendario', subtitulo: 'Organiza tu tiempo y eventos',
+    conectarGoogle: 'Conectar Google Calendar', desconectarGoogle: 'Desconectar',
+    conectarDescripcion: 'Sincroniza tu calendario de Google para ver todos tus eventos en un solo lugar',
+    nuevoEvento: 'Nuevo evento', editarEvento: 'Editar evento',
+    titulo_label: 'Título', descripcion: 'Descripción', fechaInicio: 'Fecha y hora inicio',
+    fechaFin: 'Fecha y hora fin', todoDia: 'Todo el día', cliente: 'Cliente',
+    sinCliente: 'Sin cliente', recordatorio: 'Recordatorio', minutos: 'minutos', horas: 'horas', dia: 'Día',
+    semana: 'Semana', mes: 'Mes', sinEventos: 'No hay eventos', hoy: 'Hoy',
+    eventoCreado: 'Evento creado', eventoActualizado: 'Evento actualizado'
+  },
+  equipo: {
+    titulo: 'Equipo', subtitulo: 'Gestiona tus colaboradores',
+    nuevoColaborador: 'Nuevo colaborador', editarColaborador: 'Editar colaborador',
+    nombre: 'Nombre', rol: 'Rol', tarifa: 'Tarifa', tipoTarifa: 'Tipo de tarifa',
+    email: 'Email', notas: 'Notas', porVideo: 'Por video', porSesion: 'Por sesión', fijo: 'Fijo',
+    invitar: 'Invitar colaborador', invitacionEnviada: 'Invitación enviada',
+    sinColaboradores: 'Aún no tienes colaboradores',
+    crearPrimerColaborador: 'Agrega tu primer colaborador',
+    confirmarEliminar: '¿Eliminar este colaborador?'
+  },
+  gastos: {
+    titulo: 'Gastos', subtitulo: 'Controla tus gastos por categoría',
+    nuevoGasto: 'Nuevo gasto', editarGasto: 'Editar gasto',
+    concepto: 'Concepto', monto: 'Monto', categoria: 'Categoría',
+    cliente: 'Cliente', sinCliente: 'Sin cliente', fecha: 'Fecha',
+    comprobante: 'Comprobante', subirComprobante: 'Subir comprobante', notas: 'Notas',
+    produccion: 'Producción', pauta: 'Pauta', herramientas: 'Herramientas',
+    viaticos: 'Viáticos', otro: 'Otro', totalGastos: 'Total gastos',
+    porCategoria: 'Por categoría', exportar: 'Exportar', sinGastos: 'Aún no tienes gastos',
+    crearPrimerGasto: 'Registra tu primer gasto', confirmarEliminar: '¿Eliminar este gasto?',
+    eliminado: 'Gasto eliminado'
+  },
+  reportes: {
+    titulo: 'Reportes', subtitulo: 'Análisis financiero de tu negocio',
+    ingresosVsGastos: 'Ingresos vs Gastos', porCliente: 'Por cliente',
+    porCategoria: 'Por categoría', tendenciaMensual: 'Tendencia mensual',
+    topGastos: 'Top gastos', resumen: 'Resumen',
+    mesActual: 'Mes actual', mesAnterior: 'Mes anterior', variacion: 'Variación',
+    sinDatos: 'No hay datos suficientes para generar reportes',
+    generarReporte: 'Generar reporte', exportarPDF: 'Exportar PDF', exportarCSV: 'Exportar CSV'
+  },
+  configuracion: {
+    titulo: 'Configuración', subtitulo: 'Personaliza tu experiencia',
+    perfil: 'Perfil', notificaciones: 'Notificaciones', temas: 'Temas',
+    idioma: 'Idioma', calendario: 'Calendario', googleCalendar: 'Google Calendar',
+    conectar: 'Conectar', desconectar: 'Desconectar', conectado: 'Conectado', noConectado: 'No conectado',
+    notificacionesPopup: 'En la página', notificacionesEmail: 'Por correo',
+    notificacionesAmbas: 'Ambas', sinNotificaciones: 'Sin notificaciones',
+    modoClaro: 'Claro', modoOscuro: 'Oscuro', modoNegro: 'Negro',
+    español: 'Español', inglés: 'English', guardado: 'Guardado'
+  },
+  common: {
+    guardar: 'Guardar', cancelar: 'Cancelar', eliminar: 'Eliminar', editar: 'Editar',
+    crear: 'Crear', buscar: 'Buscar', filtrar: 'Filtrar', limpiar: 'Limpiar',
+    cargarMas: 'Cargar más', cargando: 'Cargando...', sinResultados: 'Sin resultados',
+    error: 'Error', exito: 'Éxito', confirmar: 'Confirmar', si: 'Sí', no: 'No',
+    todas: 'Todas', todos: 'Todos', mes: 'Mes', semana: 'Semana', dia: 'Día', año: 'Año',
+    pesos: 'COP', fecha: 'Fecha', cliente: 'Cliente', collaborators: 'Colaboradores'
+  }
+}
+
+const en: Translations = {
+  app: { name: 'Metrik·Lab', tagline: 'Internal panel · confidential' },
+  auth: {
+    loginTitle: 'Welcome to Metrik·Lab',
+    loginSubtitle: 'Your comprehensive management dashboard',
+    loginButton: 'Continue with Google',
+    loggingIn: 'Signing in...',
+    error: 'Sign in error. Please try again.'
+  },
+  nav: {
+    dashboard: 'Dashboard', clientes: 'Clients', proyectos: 'Projects',
+    calendario: 'Calendar', equipo: 'Team', gastos: 'Expenses',
+    reportes: 'Reports', configuracion: 'Settings', cerrarSesion: 'Sign out'
+  },
+  dashboard: {
+    titulo: 'Today', subtitulo: 'Your day at a glance',
+    facturacionMes: 'Monthly revenue', gastosMes: 'Monthly expenses',
+    utilidadNeta: 'Net profit', proyectosActivos: 'Active projects',
+    resumenHoy: "Today's summary", tareasPendientes: 'Pending tasks',
+    eventosHoy: "Today's events", alertas: 'Alerts',
+    actividadReciente: 'Recent activity', proximasTareas: 'Upcoming tasks',
+    sinTareasHoy: 'No pending tasks for today', sinEventosHoy: 'No events scheduled for today'
+  },
+  clientes: {
+    titulo: 'Clients', subtitulo: 'Manage your client portfolio',
+    nuevoCliente: 'New client', editarCliente: 'Edit client',
+    nombre: 'Name', pagoMensual: 'Monthly payment', servicios: 'Services',
+    notas: 'Notes', color: 'Color', activo: 'Active', inactivo: 'Inactive',
+    sinClientes: 'No clients yet', crearPrimerCliente: 'Create your first client to get started',
+    detalle: 'Details', gastos: 'Expenses', proyectos: 'Projects', historial: 'History',
+    confirmarEliminar: 'Delete this client?', eliminado: 'Client deleted',
+    creado: 'Client created', actualizado: 'Client updated'
+  },
+  proyectos: {
+    titulo: 'Projects', subtitulo: 'Manage your projects and tasks',
+    nuevoProyecto: 'New project', editarProyecto: 'Edit project',
+    titulo_label: 'Title', descripcion: 'Description', cliente: 'Client',
+    sinCliente: 'No client', estado: 'Status', prioridad: 'Priority',
+    fechaInicio: 'Start date', fechaFin: 'End date',
+    horasEstimadas: 'Estimated hours', horasReales: 'Actual hours',
+    pendiente: 'Pending', enProgreso: 'In progress', revision: 'Review', completado: 'Completed',
+    baja: 'Low', media: 'Medium', alta: 'High', urgente: 'Urgent',
+    sinProyectos: 'No projects yet', crearPrimerProyecto: 'Create your first project',
+    tareas: 'Tasks', nuevaTarea: 'New task',
+    arrastrarMover: 'Drag to move', confirmarEliminar: 'Delete this project?'
+  },
+  calendario: {
+    titulo: 'Calendar', subtitulo: 'Organize your time and events',
+    conectarGoogle: 'Connect Google Calendar', desconectarGoogle: 'Disconnect',
+    conectarDescripcion: 'Sync your Google calendar to see all your events in one place',
+    nuevoEvento: 'New event', editarEvento: 'Edit event',
+    titulo_label: 'Title', descripcion: 'Description', fechaInicio: 'Start date & time',
+    fechaFin: 'End date & time', todoDia: 'All day', cliente: 'Client',
+    sinCliente: 'No client', recordatorio: 'Reminder', minutos: 'minutes', hours: 'hours', dia: 'Day',
+    semana: 'Week', mes: 'Month', sinEventos: 'No events', hoy: 'Today',
+    eventoCreado: 'Event created', eventoActualizado: 'Event updated'
+  },
+  equipo: {
+    titulo: 'Team', subtitulo: 'Manage your collaborators',
+    nuevoColaborador: 'New collaborator', editarColaborador: 'Edit collaborator',
+    nombre: 'Name', rol: 'Role', tarifa: 'Rate', tipoTarifa: 'Rate type',
+    email: 'Email', notas: 'Notes', porVideo: 'Per video', porSesion: 'Per session', fijo: 'Fixed',
+    invitar: 'Invite collaborator', invitacionEnviada: 'Invitation sent',
+    sinColaboradores: 'No collaborators yet',
+    crearPrimerColaborador: 'Add your first collaborator',
+    confirmarEliminar: 'Delete this collaborator?'
+  },
+  gastos: {
+    titulo: 'Expenses', subtitulo: 'Track expenses by category',
+    nuevoGasto: 'New expense', editarGasto: 'Edit expense',
+    concepto: 'Concept', monto: 'Amount', categoria: 'Category',
+    cliente: 'Client', sinCliente: 'No client', fecha: 'Date',
+    comprobante: 'Receipt', subirComprobante: 'Upload receipt', notas: 'Notes',
+    produccion: 'Production', pauta: 'Ads', herramientas: 'Tools',
+    viaticos: 'Travel', otro: 'Other', totalGastos: 'Total expenses',
+    porCategoria: 'By category', exportar: 'Export', sinGastos: 'No expenses yet',
+    crearPrimerGasto: 'Record your first expense', confirmarEliminar: 'Delete this expense?',
+    eliminado: 'Expense deleted'
+  },
+  reportes: {
+    titulo: 'Reports', subtitulo: 'Financial analysis of your business',
+    ingresosVsGastos: 'Income vs Expenses', porCliente: 'By client',
+    porCategoria: 'By category', tendenciaMensual: 'Monthly trend',
+    topGastos: 'Top expenses', resumen: 'Summary',
+    mesActual: 'Current month', mesAnterior: 'Previous month', variacion: 'Change',
+    sinDatos: 'Not enough data to generate reports',
+    generarReporte: 'Generate report', exportarPDF: 'Export PDF', exportarCSV: 'Export CSV'
+  },
+  configuracion: {
+    titulo: 'Settings', subtitulo: 'Customize your experience',
+    perfil: 'Profile', notificaciones: 'Notifications', temas: 'Themes',
+    idioma: 'Language', calendario: 'Calendar', googleCalendar: 'Google Calendar',
+    conectar: 'Connect', desconectar: 'Disconnect', conectado: 'Connected', noConectado: 'Not connected',
+    notificacionesPopup: 'In-app', notificacionesEmail: 'Email',
+    notificacionesAmbas: 'Both', sinNotificaciones: 'No notifications',
+    modoClaro: 'Light', modoOscuro: 'Dark', modoNegro: 'Black',
+    español: 'Español', inglés: 'English', guardado: 'Saved'
+  },
+  common: {
+    guardar: 'Save', cancelar: 'Cancel', eliminar: 'Delete', editar: 'Edit',
+    crear: 'Create', buscar: 'Search', filtrar: 'Filter', limpiar: 'Clear',
+    cargarMas: 'Load more', cargando: 'Loading...', sinResultados: 'No results',
+    error: 'Error', exito: 'Success', confirmar: 'Confirm', si: 'Yes', no: 'No',
+    todas: 'All', todos: 'All', mes: 'Month', semana: 'Week', dia: 'Day', año: 'Year',
+    pesos: 'COP', fecha: 'Date', cliente: 'Client', collaborators: 'Collaborators'
+  }
+}
+
+export const translations: Record<Locale, Translations> = { es, en }

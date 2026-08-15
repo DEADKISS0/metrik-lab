@@ -1,0 +1,341 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string
+          full_name: string | null
+          avatar_url: string | null
+          notification_pref: 'popup' | 'email' | 'both' | 'none'
+          language: 'es' | 'en'
+          created_at: string
+        }
+        Insert: {
+          id: string
+          full_name?: string | null
+          avatar_url?: string | null
+          notification_pref?: 'popup' | 'email' | 'both' | 'none'
+          language?: 'es' | 'en'
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          full_name?: string | null
+          avatar_url?: string | null
+          notification_pref?: 'popup' | 'email' | 'both' | 'none'
+          language?: 'es' | 'en'
+          created_at?: string
+        }
+      }
+      clientes: {
+        Row: {
+          id: string
+          owner_id: string
+          nombre: string
+          slug: string | null
+          pago_mensual: number
+          servicios: string[]
+          notas: string | null
+          color: string
+          activo: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          nombre: string
+          slug?: string | null
+          pago_mensual?: number
+          servicios?: string[]
+          notas?: string | null
+          color?: string
+          activo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nombre?: string
+          slug?: string | null
+          pago_mensual?: number
+          servicios?: string[]
+          notas?: string | null
+          color?: string
+          activo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      colaboradores: {
+        Row: {
+          id: string
+          owner_id: string
+          nombre: string
+          rol: string | null
+          tarifa: number | null
+          tipo_tarifa: string | null
+          email: string | null
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          nombre: string
+          rol?: string | null
+          tarifa?: number | null
+          tipo_tarifa?: string | null
+          email?: string | null
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          nombre?: string
+          rol?: string | null
+          tarifa?: number | null
+          tipo_tarifa?: string | null
+          email?: string | null
+          notas?: string | null
+          created_at?: string
+        }
+      }
+      proyectos: {
+        Row: {
+          id: string
+          owner_id: string
+          cliente_id: string | null
+          titulo: string
+          descripcion: string | null
+          estado: 'pendiente' | 'en_progreso' | 'revision' | 'completado'
+          prioridad: 'baja' | 'media' | 'alta' | 'urgente'
+          fecha_inicio: string | null
+          fecha_fin: string | null
+          horas_estimadas: number | null
+          horas_reales: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          cliente_id?: string | null
+          titulo: string
+          descripcion?: string | null
+          estado?: 'pendiente' | 'en_progreso' | 'revision' | 'completado'
+          prioridad?: 'baja' | 'media' | 'alta' | 'urgente'
+          fecha_inicio?: string | null
+          fecha_fin?: string | null
+          horas_estimadas?: number | null
+          horas_reales?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          cliente_id?: string | null
+          titulo?: string
+          descripcion?: string | null
+          estado?: 'pendiente' | 'en_progreso' | 'revision' | 'completado'
+          prioridad?: 'baja' | 'media' | 'alta' | 'urgente'
+          fecha_inicio?: string | null
+          fecha_fin?: string | null
+          horas_estimadas?: number | null
+          horas_reales?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      tareas: {
+        Row: {
+          id: string
+          proyecto_id: string
+          titulo: string
+          completada: boolean
+          colaborador_id: string | null
+          fecha_limite: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          proyecto_id: string
+          titulo: string
+          completada?: boolean
+          colaborador_id?: string | null
+          fecha_limite?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          proyecto_id?: string
+          titulo?: string
+          completada?: boolean
+          colaborador_id?: string | null
+          fecha_limite?: string | null
+          created_at?: string
+        }
+      }
+      gastos: {
+        Row: {
+          id: string
+          owner_id: string
+          cliente_id: string | null
+          colaborador_id: string | null
+          concepto: string
+          monto: number
+          categoria: string | null
+          fecha: string
+          comprobante_url: string | null
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          cliente_id?: string | null
+          colaborador_id?: string | null
+          concepto: string
+          monto: number
+          categoria?: string | null
+          fecha?: string
+          comprobante_url?: string | null
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          cliente_id?: string | null
+          colaborador_id?: string | null
+          concepto?: string
+          monto?: number
+          categoria?: string | null
+          fecha?: string
+          comprobante_url?: string | null
+          notas?: string | null
+          created_at?: string
+        }
+      }
+      calendario_eventos: {
+        Row: {
+          id: string
+          owner_id: string
+          cliente_id: string | null
+          titulo: string
+          descripcion: string | null
+          fecha_inicio: string
+          fecha_fin: string
+          todo_dia: boolean
+          google_event_id: string | null
+          color: string | null
+          recordatorio_minutos: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          cliente_id?: string | null
+          titulo: string
+          descripcion?: string | null
+          fecha_inicio: string
+          fecha_fin: string
+          todo_dia?: boolean
+          google_event_id?: string | null
+          color?: string | null
+          recordatorio_minutos?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          cliente_id?: string | null
+          titulo?: string
+          descripcion?: string | null
+          fecha_inicio?: string
+          fecha_fin?: string
+          todo_dia?: boolean
+          google_event_id?: string | null
+          color?: string | null
+          recordatorio_minutos?: number
+          created_at?: string
+        }
+      }
+      notificaciones: {
+        Row: {
+          id: string
+          user_id: string
+          tipo: string
+          titulo: string | null
+          mensaje: string | null
+          leida: boolean
+          link: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          tipo: string
+          titulo?: string | null
+          mensaje?: string | null
+          leida?: boolean
+          link?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          tipo?: string
+          titulo?: string | null
+          mensaje?: string | null
+          leida?: boolean
+          link?: string | null
+          created_at?: string
+        }
+      }
+      invitaciones: {
+        Row: {
+          id: string
+          owner_id: string
+          email: string
+          rol: string
+          token: string
+          aceptada: boolean
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          email: string
+          rol?: string
+          token?: string
+          aceptada?: boolean
+          expires_at?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          email?: string
+          rol?: string
+          token?: string
+          aceptada?: boolean
+          expires_at?: string
+          created_at?: string
+        }
+      }
+    }
+  }
+}
