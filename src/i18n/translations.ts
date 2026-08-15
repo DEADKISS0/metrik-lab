@@ -236,7 +236,7 @@ const en: Translations = {
     nuevoEvento: 'New event', editarEvento: 'Edit event',
     titulo_label: 'Title', descripcion: 'Description', fechaInicio: 'Start date & time',
     fechaFin: 'End date & time', todoDia: 'All day', cliente: 'Client',
-    sinCliente: 'No client', recordatorio: 'Reminder', minutos: 'minutes', hours: 'hours', dia: 'Day',
+    sinCliente: 'No client', recordatorio: 'Reminder', minutos: 'minutes', horas: 'hours', dia: 'Day',
     semana: 'Week', mes: 'Month', sinEventos: 'No events', hoy: 'Today',
     eventoCreado: 'Event created', eventoActualizado: 'Event updated'
   },

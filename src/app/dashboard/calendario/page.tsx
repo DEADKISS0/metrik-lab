@@ -47,7 +47,7 @@ export default function CalendarioPage() {
         {/* Calendar Grid */}
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>{MESES[today.month()]} {today.getFullYear()}</CardTitle>
+            <CardTitle>{MESES[today.getMonth()]} {today.getFullYear()}</CardTitle>
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="icon" className="h-8 w-8">
                 <ChevronLeft className="h-4 w-4" />
