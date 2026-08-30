@@ -34,6 +34,7 @@ export interface Database {
           language?: 'es' | 'en'
           created_at?: string
         }
+        Relationships: []
       }
       clientes: {
         Row: {
@@ -75,6 +76,7 @@ export interface Database {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       colaboradores: {
         Row: {
@@ -110,6 +112,7 @@ export interface Database {
           notas?: string | null
           created_at?: string
         }
+        Relationships: []
       }
       proyectos: {
         Row: {
@@ -157,6 +160,14 @@ export interface Database {
           created_at?: string
           updated_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'proyectos_cliente_id_fkey',
+            columns: ['cliente_id'],
+            referencedRelation: 'clientes',
+            referencedColumns: ['id'],
+          },
+        ]
       }
       tareas: {
         Row: {
@@ -186,6 +197,14 @@ export interface Database {
           fecha_limite?: string | null
           created_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'tareas_proyecto_id_fkey',
+            columns: ['proyecto_id'],
+            referencedRelation: 'proyectos',
+            referencedColumns: ['id'],
+          },
+        ]
       }
       gastos: {
         Row: {
@@ -227,6 +246,20 @@ export interface Database {
           notas?: string | null
           created_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'gastos_cliente_id_fkey',
+            columns: ['cliente_id'],
+            referencedRelation: 'clientes',
+            referencedColumns: ['id'],
+          },
+          {
+            foreignKeyName: 'gastos_colaborador_id_fkey',
+            columns: ['colaborador_id'],
+            referencedRelation: 'colaboradores',
+            referencedColumns: ['id'],
+          },
+        ]
       }
       calendario_eventos: {
         Row: {
@@ -271,6 +304,14 @@ export interface Database {
           recordatorio_minutos?: number
           created_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: 'calendario_eventos_cliente_id_fkey',
+            columns: ['cliente_id'],
+            referencedRelation: 'clientes',
+            referencedColumns: ['id'],
+          },
+        ]
       }
       notificaciones: {
         Row: {
@@ -303,6 +344,7 @@ export interface Database {
           link?: string | null
           created_at?: string
         }
+        Relationships: []
       }
       invitaciones: {
         Row: {
@@ -335,7 +377,10 @@ export interface Database {
           expires_at?: string
           created_at?: string
         }
+        Relationships: []
       }
     }
+    Views: {}
+    Functions: {}
   }
 }

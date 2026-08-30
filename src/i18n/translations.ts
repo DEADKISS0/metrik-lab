@@ -19,6 +19,7 @@ export interface Translations {
     activo: string; inactivo: string; sinClientes: string; crearPrimerCliente: string
     detalle: string; gastos: string; proyectos: string; historial: string
     confirmarEliminar: string; eliminado: string; creado: string; actualizado: string
+    pagoInvalido: string; duplicado: string
   }
   proyectos: {
     titulo: string; subtitulo: string; nuevoProyecto: string; editarProyecto: string
@@ -27,7 +28,7 @@ export interface Translations {
     horasEstimadas: string; horasReales: string; pendiente: string; enProgreso: string
     revision: string; completado: string; baja: string; media: string; alta: string; urgente: string
     sinProyectos: string; crearPrimerProyecto: string; tareas: string; nuevaTarea: string
-    arrastrarMover: string; confirmarEliminar: string
+    arrastrarMover: string; confirmarEliminar: string; fechasInvalidas: string
   }
   calendario: {
     titulo: string; subtitulo: string; conectarGoogle: string; desconectarGoogle: string
@@ -36,6 +37,7 @@ export interface Translations {
     todoDia: string; cliente: string; sinCliente: string; recordatorio: string
     minutos: string; horas: string; dia: string; semana: string; mes: string
     sinEventos: string; hoy: string; eventoCreado: string; eventoActualizado: string
+    confirmarEliminar: string
   }
   equipo: {
     titulo: string; subtitulo: string; nuevoColaborador: string; editarColaborador: string
@@ -51,6 +53,13 @@ export interface Translations {
     produccion: string; pauta: string; herramientas: string; viaticos: string; otro: string
     totalGastos: string; porCategoria: string; exportar: string; sinGastos: string
     crearPrimerGasto: string; confirmarEliminar: string; eliminado: string
+    montoInvalido: string; fechaRequerida: string
+  }
+  importar: {
+    titulo: string; subtitulo: string; seleccionar: string; arrastrar: string
+    instrucciones: string; colNombre: string; colPago: string; colServicios: string
+    vistaPrevia: string; filas: string; importar: string; clientesImportados: string
+    errorNombre: string; errorSinFilas: string; errorParseo: string
   }
   reportes: {
     titulo: string; subtitulo: string; ingresosVsGastos: string; porCliente: string
@@ -92,7 +101,7 @@ const es: Translations = {
   dashboard: {
     titulo: 'Vista de hoy', subtitulo: 'Resumen de tu día',
     facturacionMes: 'Facturación del mes', gastosMes: 'Gastos del mes',
-    utilidadNeta: 'Utilidad neta', proyectosActivos: 'Proyectos activos',
+    utilidadNeta: 'Margen operativo', proyectosActivos: 'Proyectos activos',
     resumenHoy: 'Resumen del día', tareasPendientes: 'Tareas pendientes',
     eventosHoy: 'Eventos de hoy', alertas: 'Alertas',
     actividadReciente: 'Actividad reciente', proximasTareas: 'Próximas tareas',
@@ -106,6 +115,7 @@ const es: Translations = {
     sinClientes: 'Aún no tienes clientes', crearPrimerCliente: 'Crea tu primer cliente para comenzar',
     detalle: 'Detalle', gastos: 'Gastos', proyectos: 'Proyectos', historial: 'Historial',
     confirmarEliminar: '¿Eliminar este cliente?', eliminado: 'Cliente eliminado',
+    pagoInvalido: 'El pago mensual no puede ser negativo', duplicado: 'Ya existe un cliente con ese nombre',
     creado: 'Cliente creado', actualizado: 'Cliente actualizado'
   },
   proyectos: {
@@ -119,7 +129,8 @@ const es: Translations = {
     baja: 'Baja', media: 'Media', alta: 'Alta', urgente: 'Urgente',
     sinProyectos: 'Aún no tienes proyectos', crearPrimerProyecto: 'Crea tu primer proyecto',
     tareas: 'Tareas', nuevaTarea: 'Nueva tarea',
-    arrastrarMover: 'Arrastra para mover', confirmarEliminar: '¿Eliminar este proyecto?'
+    arrastrarMover: 'Arrastra para mover', confirmarEliminar: '¿Eliminar este proyecto?',
+    fechasInvalidas: 'La fecha de fin no puede ser anterior al inicio'
   },
   calendario: {
     titulo: 'Calendario', subtitulo: 'Organiza tu tiempo y eventos',
@@ -130,7 +141,8 @@ const es: Translations = {
     fechaFin: 'Fecha y hora fin', todoDia: 'Todo el día', cliente: 'Cliente',
     sinCliente: 'Sin cliente', recordatorio: 'Recordatorio', minutos: 'minutos', horas: 'horas', dia: 'Día',
     semana: 'Semana', mes: 'Mes', sinEventos: 'No hay eventos', hoy: 'Hoy',
-    eventoCreado: 'Evento creado', eventoActualizado: 'Evento actualizado'
+    eventoCreado: 'Evento creado', eventoActualizado: 'Evento actualizado',
+    confirmarEliminar: '¿Eliminar este evento?'
   },
   equipo: {
     titulo: 'Equipo', subtitulo: 'Gestiona tus colaboradores',
@@ -152,7 +164,20 @@ const es: Translations = {
     viaticos: 'Viáticos', otro: 'Otro', totalGastos: 'Total gastos',
     porCategoria: 'Por categoría', exportar: 'Exportar', sinGastos: 'Aún no tienes gastos',
     crearPrimerGasto: 'Registra tu primer gasto', confirmarEliminar: '¿Eliminar este gasto?',
+    montoInvalido: 'Ingresa un monto mayor a 0', fechaRequerida: 'La fecha es obligatoria',
     eliminado: 'Gasto eliminado'
+  },
+  importar: {
+    titulo: 'Importar clientes', subtitulo: 'Carga masiva de clientes desde un archivo CSV',
+    seleccionar: 'Seleccionar archivo CSV', arrastrar: 'o arrastra y suelta aquí',
+    instrucciones: 'Sube un archivo CSV con las siguientes columnas:',
+    colNombre: 'Nombre del cliente (requerido)', colPago: 'Pago mensual en COP',
+    colServicios: 'Servicios separados por punto y coma (;)',
+    vistaPrevia: 'Vista previa', filas: 'filas', importar: 'Importar',
+    clientesImportados: 'clientes importados',
+    errorNombre: 'El CSV debe incluir una columna "nombre"',
+    errorSinFilas: 'No se encontraron filas válidas en el CSV',
+    errorParseo: 'Error al parsear el CSV'
   },
   reportes: {
     titulo: 'Reportes', subtitulo: 'Análisis financiero de tu negocio',
@@ -200,7 +225,7 @@ const en: Translations = {
   dashboard: {
     titulo: 'Today', subtitulo: 'Your day at a glance',
     facturacionMes: 'Monthly revenue', gastosMes: 'Monthly expenses',
-    utilidadNeta: 'Net profit', proyectosActivos: 'Active projects',
+    utilidadNeta: 'Operating margin', proyectosActivos: 'Active projects',
     resumenHoy: "Today's summary", tareasPendientes: 'Pending tasks',
     eventosHoy: "Today's events", alertas: 'Alerts',
     actividadReciente: 'Recent activity', proximasTareas: 'Upcoming tasks',
@@ -214,6 +239,7 @@ const en: Translations = {
     sinClientes: 'No clients yet', crearPrimerCliente: 'Create your first client to get started',
     detalle: 'Details', gastos: 'Expenses', proyectos: 'Projects', historial: 'History',
     confirmarEliminar: 'Delete this client?', eliminado: 'Client deleted',
+    pagoInvalido: 'Monthly payment cannot be negative', duplicado: 'A client with that name already exists',
     creado: 'Client created', actualizado: 'Client updated'
   },
   proyectos: {
@@ -227,7 +253,8 @@ const en: Translations = {
     baja: 'Low', media: 'Medium', alta: 'High', urgente: 'Urgent',
     sinProyectos: 'No projects yet', crearPrimerProyecto: 'Create your first project',
     tareas: 'Tasks', nuevaTarea: 'New task',
-    arrastrarMover: 'Drag to move', confirmarEliminar: 'Delete this project?'
+    arrastrarMover: 'Drag to move', confirmarEliminar: 'Delete this project?',
+    fechasInvalidas: 'End date cannot be before start date'
   },
   calendario: {
     titulo: 'Calendar', subtitulo: 'Organize your time and events',
@@ -238,7 +265,8 @@ const en: Translations = {
     fechaFin: 'End date & time', todoDia: 'All day', cliente: 'Client',
     sinCliente: 'No client', recordatorio: 'Reminder', minutos: 'minutes', horas: 'hours', dia: 'Day',
     semana: 'Week', mes: 'Month', sinEventos: 'No events', hoy: 'Today',
-    eventoCreado: 'Event created', eventoActualizado: 'Event updated'
+    eventoCreado: 'Event created', eventoActualizado: 'Event updated',
+    confirmarEliminar: 'Delete this event?'
   },
   equipo: {
     titulo: 'Team', subtitulo: 'Manage your collaborators',
@@ -260,7 +288,20 @@ const en: Translations = {
     viaticos: 'Travel', otro: 'Other', totalGastos: 'Total expenses',
     porCategoria: 'By category', exportar: 'Export', sinGastos: 'No expenses yet',
     crearPrimerGasto: 'Record your first expense', confirmarEliminar: 'Delete this expense?',
+    montoInvalido: 'Enter an amount greater than 0', fechaRequerida: 'Date is required',
     eliminado: 'Expense deleted'
+  },
+  importar: {
+    titulo: 'Import clients', subtitulo: 'Bulk import clients from a CSV file',
+    seleccionar: 'Select CSV file', arrastrar: 'or drag and drop here',
+    instrucciones: 'Upload a CSV file with the following columns:',
+    colNombre: 'Client name (required)', colPago: 'Monthly payment in COP',
+    colServicios: 'Services separated by semicolon (;)',
+    vistaPrevia: 'Preview', filas: 'rows', importar: 'Import',
+    clientesImportados: 'clients imported',
+    errorNombre: 'CSV must include a "nombre" column',
+    errorSinFilas: 'No valid rows found in the CSV',
+    errorParseo: 'Error parsing CSV'
   },
   reportes: {
     titulo: 'Reports', subtitulo: 'Financial analysis of your business',

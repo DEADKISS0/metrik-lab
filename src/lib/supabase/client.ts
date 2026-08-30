@@ -1,22 +1,19 @@
 import { createBrowserClient } from '@supabase/ssr'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/types/database'
 
-export function createClient() {
+// createBrowserClient (browser) stores the session in cookies (sb-<ref>-auth-token),
+// which is what the SSR middleware/server clients read. It also returns a singleton
+// in the browser, so repeated calls are cheap and identity-stable.
+export function createClient(): SupabaseClient<Database> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!url || !key || url === 'https://placeholder.supabase.co') {
-    // Return a mock client for build time or when env vars are missing
-    return {
-      auth: {
-        getUser: async () => ({ data: { user: null }, error: null }),
-        getSession: async () => ({ data: { session: null }, error: null }),
-        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
-        signOut: async () => ({ error: null }),
-        signInWithOAuth: async () => ({ data: null, error: null }),
-        exchangeCodeForSession: async () => ({ data: null, error: null }),
-      },
-    } as unknown as ReturnType<typeof createBrowserClient>
+    throw new Error('Supabase env vars missing. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.')
   }
 
-  return createBrowserClient(url, key)
+  // Cast needed: @supabase/ssr@0.6.1 types use the legacy 3-generic SupabaseClient
+  // signature while @supabase/supabase-js@2.112 uses the new 5-generic one.
+  return createBrowserClient<Database>(url, key) as unknown as SupabaseClient<Database>
 }

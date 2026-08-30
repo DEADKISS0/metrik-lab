@@ -1,117 +1,407 @@
 'use client'
 
+import { useCallback, useMemo, useState } from 'react'
 import { useApp } from '@/contexts/AppContext'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAuth } from '@/contexts/AuthContext'
+import { createClient } from '@/lib/supabase/client'
+import { useFetch } from '@/hooks/use-fetch'
+import type { CalendarioEvento, Cliente } from '@/lib/types'
+import { formatDateTime, toLocalInputValue } from '@/lib/utils'
+import { PageHeader } from '@/components/shared/page-header'
+import { EmptyState } from '@/components/shared/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Plus, Calendar, Link as LinkIcon, ChevronLeft, ChevronRight } from 'lucide-react'
-
-const MOCK_EVENTS = [
-  { id: '1', titulo: 'Reunión con Sátiro', inicio: '2026-08-14T09:00:00', fin: '2026-08-14T10:00:00', cliente: 'Sátiro', color: '#e0603a' },
-  { id: '2', titulo: 'Grabación Candilejas', inicio: '2026-08-14T15:00:00', fin: '2026-08-14T18:00:00', cliente: 'Candilejas', color: '#f59e0b' },
-  { id: '3', titulo: 'Entrega Numa — Lote 3', inicio: '2026-08-15T12:00:00', fin: '2026-08-15T12:30:00', cliente: 'Numa', color: '#2f7d5b' },
-  { id: '4', titulo: 'Pauta Banca — revisión', inicio: '2026-08-16T10:00:00', fin: '2026-08-16T11:00:00', cliente: 'Banca', color: '#14b8a6' },
-]
+import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
+import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
+type FormState = {
+  titulo: string
+  descripcion: string
+  fecha_inicio: string
+  fecha_fin: string
+  todo_dia: boolean
+  cliente_id: string
+  color: string
+}
+
+const emptyForm = (): FormState => {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0)
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0)
+  return {
+    titulo: '',
+    descripcion: '',
+    fecha_inicio: toLocalInputValue(start),
+    fecha_fin: toLocalInputValue(end),
+    todo_dia: false,
+    cliente_id: '',
+    color: '#8b5cf6',
+  }
+}
+
 export default function CalendarioPage() {
   const { t } = useApp()
-  const today = new Date()
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
-  const firstDay = (new Date(today.getFullYear(), today.getMonth(), 1).getDay() + 6) % 7
+  const { user } = useAuth()
+  const supabase = createClient()
 
+  const today = new Date()
+  const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [form, setForm] = useState<FormState>(emptyForm())
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const monthStart = useMemo(
+    () => new Date(viewDate.getFullYear(), viewDate.getMonth(), 1),
+    [viewDate]
+  )
+  const monthEnd = useMemo(
+    // exclusive: first instant of the next month
+    () => new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1),
+    [viewDate]
+  )
+
+  const fetcher = useCallback(async () => {
+    if (!user?.id) return { eventos: [] as CalendarioEvento[], eventosHoy: [] as CalendarioEvento[], clientes: [] as Cliente[] }
+
+    const now = new Date()
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
+    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString()
+
+    const [eventosRes, hoyRes, clientesRes] = await Promise.all([
+      supabase
+        .from('calendario_eventos')
+        .select('*')
+        .eq('owner_id', user.id)
+        .gte('fecha_inicio', monthStart.toISOString())
+        .lt('fecha_inicio', monthEnd.toISOString())
+        .order('fecha_inicio'),
+      supabase
+        .from('calendario_eventos')
+        .select('*')
+        .eq('owner_id', user.id)
+        .gte('fecha_inicio', todayStart)
+        .lt('fecha_inicio', todayEnd)
+        .order('fecha_inicio'),
+      supabase.from('clientes').select('*').eq('owner_id', user.id).order('nombre'),
+    ])
+
+    if (eventosRes.error) throw new Error(eventosRes.error.message)
+    if (hoyRes.error) throw new Error(hoyRes.error.message)
+    if (clientesRes.error) throw new Error(clientesRes.error.message)
+
+    return { eventos: eventosRes.data ?? [], eventosHoy: hoyRes.data ?? [], clientes: clientesRes.data ?? [] }
+  }, [user?.id, supabase, monthStart, monthEnd])
+
+  const { data, loading, error, reload } = useFetch(fetcher, [user?.id, viewDate.getMonth(), viewDate.getFullYear()])
+  const eventos = data?.eventos ?? []
+  const eventosHoy = data?.eventosHoy ?? []
+  const clientes = data?.clientes ?? []
+
+  const daysInMonth = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0).getDate()
+  const firstDay = (new Date(viewDate.getFullYear(), viewDate.getMonth(), 1).getDay() + 6) % 7
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1)
   const blanks = Array.from({ length: firstDay }, (_, i) => i)
 
+  const eventsByDay = useMemo(() => {
+    const map: Record<number, CalendarioEvento[]> = {}
+    eventos.forEach((e) => {
+      const day = new Date(e.fecha_inicio).getDate()
+      if (!map[day]) map[day] = []
+      map[day].push(e)
+    })
+    return map
+  }, [eventos])
+
+  const prevMonth = () => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1))
+  const nextMonth = () => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1))
+
+  const openCreate = (day?: number) => {
+    setEditingId(null)
+    const f = emptyForm()
+    if (day != null) {
+      const d = new Date(viewDate.getFullYear(), viewDate.getMonth(), day, 9, 0)
+      const e = new Date(viewDate.getFullYear(), viewDate.getMonth(), day, 10, 0)
+      f.fecha_inicio = toLocalInputValue(d)
+      f.fecha_fin = toLocalInputValue(e)
+    }
+    setForm(f)
+    setDialogOpen(true)
+  }
+
+  const openEdit = (event: CalendarioEvento) => {
+    setEditingId(event.id)
+    setForm({
+      titulo: event.titulo,
+      descripcion: event.descripcion ?? '',
+      fecha_inicio: toLocalInputValue(new Date(event.fecha_inicio)),
+      fecha_fin: toLocalInputValue(new Date(event.fecha_fin)),
+      todo_dia: event.todo_dia,
+      cliente_id: event.cliente_id ?? '',
+      color: event.color ?? '#8b5cf6',
+    })
+    setDialogOpen(true)
+  }
+
+  const handleSave = async () => {
+    if (!user?.id || !form.titulo.trim()) return
+    setSaving(true)
+    try {
+      const payload = {
+        titulo: form.titulo.trim(),
+        descripcion: form.descripcion.trim() || null,
+        fecha_inicio: new Date(form.fecha_inicio).toISOString(),
+        fecha_fin: new Date(form.fecha_fin).toISOString(),
+        todo_dia: form.todo_dia,
+        cliente_id: form.cliente_id || null,
+        color: form.color,
+      }
+      if (editingId) {
+        const { error: updateError } = await supabase
+          .from('calendario_eventos')
+          .update(payload)
+          .eq('id', editingId)
+          .eq('owner_id', user.id)
+        if (updateError) throw updateError
+        toast.success(t.calendario.eventoActualizado)
+      } else {
+        const { error: insertError } = await supabase
+          .from('calendario_eventos')
+          .insert({ ...payload, owner_id: user.id })
+        if (insertError) throw insertError
+        toast.success(t.calendario.eventoCreado)
+      }
+      setDialogOpen(false)
+      setEditingId(null)
+      reload()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.common.error)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!user?.id || !editingId) return
+    if (!window.confirm(t.calendario.confirmarEliminar)) return
+    setSaving(true)
+    try {
+      const { error } = await supabase
+        .from('calendario_eventos')
+        .delete()
+        .eq('id', editingId)
+        .eq('owner_id', user.id)
+      if (error) throw error
+      toast.success(t.common.exito)
+      setDialogOpen(false)
+      setEditingId(null)
+      reload()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.common.error)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (error) {
+    return <div className="glass-panel rounded-2xl p-8 text-center text-destructive">{error}</div>
+  }
+
   return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t.calendario.titulo}</h1>
-          <p className="text-muted-foreground mt-1">{t.calendario.subtitulo}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2">
-            <LinkIcon className="h-4 w-4" />
-            {t.calendario.conectarGoogle}
-          </Button>
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" />
-            {t.calendario.nuevoEvento}
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6 animate-fade-in">
+      <PageHeader title={t.calendario.titulo} subtitle={t.calendario.subtitulo}>
+        <Button variant="outline" className="gap-2" disabled>
+          <LinkIcon className="h-4 w-4" />
+          {t.calendario.conectarGoogle}
+        </Button>
+        <Button className="gap-2" onClick={() => openCreate()}>
+          {t.calendario.nuevoEvento}
+        </Button>
+      </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Calendar Grid */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>{MESES[today.getMonth()]} {today.getFullYear()}</CardTitle>
+        <div className="lg:col-span-2 glass-panel rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">
+              {MESES[viewDate.getMonth()]} {viewDate.getFullYear()}
+            </h2>
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={prevMonth}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={nextMonth}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden">
+          </div>
+
+          {loading ? (
+            <Skeleton className="h-80" />
+          ) : (
+            <div className="grid grid-cols-7 gap-px bg-border/50 rounded-xl overflow-hidden">
               {DIAS.map((d) => (
-                <div key={d} className="bg-muted p-2 text-center text-xs font-medium text-muted-foreground">
+                <div key={d} className="bg-muted/50 p-2 text-center text-xs font-medium text-muted-foreground">
                   {d}
                 </div>
               ))}
               {blanks.map((b) => (
-                <div key={`blank-${b}`} className="bg-background p-2 min-h-[80px]" />
+                <div key={`blank-${b}`} className="bg-background/50 p-2 min-h-[80px]" />
               ))}
               {days.map((day) => {
-                const isToday = day === today.getDate()
+                const isToday =
+                  day === today.getDate() &&
+                  viewDate.getMonth() === today.getMonth() &&
+                  viewDate.getFullYear() === today.getFullYear()
+                const dayEvents = eventsByDay[day] ?? []
                 return (
                   <div
                     key={day}
-                    className={`bg-background p-2 min-h-[80px] hover:bg-muted/50 transition-colors cursor-pointer ${
-                      isToday ? 'ring-2 ring-gold ring-inset' : ''
+                    className={`bg-background/50 p-2 min-h-[80px] hover:bg-muted/30 transition-colors cursor-pointer ${
+                      isToday ? 'ring-2 ring-primary ring-inset' : ''
                     }`}
+                    onClick={() => openCreate(day)}
                   >
-                    <span className={`text-xs font-medium ${isToday ? 'text-gold' : ''}`}>
-                      {day}
-                    </span>
+                    <span className={`text-xs font-medium ${isToday ? 'text-primary' : ''}`}>{day}</span>
+                    <div className="mt-1 space-y-0.5">
+                      {dayEvents.slice(0, 2).map((ev) => (
+                        <div
+                          key={ev.id}
+                          className="text-[9px] truncate px-1 py-0.5 rounded text-white hover:opacity-80 transition-opacity"
+                          style={{ backgroundColor: ev.color ?? '#8b5cf6' }}
+                          onClick={(e) => { e.stopPropagation(); openEdit(ev) }}
+                          role="button"
+                          tabIndex={0}
+                          title={`${t.calendario.editarEvento}: ${ev.titulo}`}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); openEdit(ev) } }}
+                        >
+                          {ev.titulo}
+                        </div>
+                      ))}
+                      {dayEvents.length > 2 && (
+                        <span className="text-[9px] text-muted-foreground">+{dayEvents.length - 2}</span>
+                      )}
+                    </div>
                   </div>
                 )
               })}
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </div>
 
-        {/* Today's Events */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-gold" />
-              {t.calendario.hoy}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {MOCK_EVENTS.filter(e => e.inicio.includes('2026-08-14')).map((event) => (
-              <div key={event.id} className="flex gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-                <div className="h-full w-1 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
-                <div>
-                  <p className="text-sm font-medium">{event.titulo}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(event.inicio).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
-                    {' — '}
-                    {new Date(event.fin).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{event.cliente}</p>
+        <div className="glass-panel rounded-2xl p-5">
+          <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+            <Calendar className="h-5 w-5 text-primary" />
+            {t.calendario.hoy} — {today.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}
+          </h2>
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <Skeleton key={i} className="h-16" />
+              ))}
+            </div>
+          ) : !eventosHoy.length ? (
+            <EmptyState
+              icon={Calendar}
+              title={t.calendario.sinEventos}
+              description={t.dashboard.sinEventosHoy}
+              actionLabel={t.calendario.nuevoEvento}
+              onAction={() => openCreate()}
+              className="p-6"
+            />
+          ) : (
+            <div className="space-y-2">
+              {eventosHoy.map((event) => (
+                <div
+                  key={event.id}
+                  className="flex gap-3 p-3 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer"
+                  onClick={() => openEdit(event)}
+                  role="button"
+                  tabIndex={0}
+                  title={`${t.calendario.editarEvento}: ${event.titulo}`}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openEdit(event) }}
+                >
+                  <div className="h-full w-1 rounded-full shrink-0" style={{ backgroundColor: event.color ?? '#8b5cf6' }} />
+                  <div>
+                    <p className="text-sm font-medium">{event.titulo}</p>
+                    <p className="text-xs text-muted-foreground font-mono mt-1">
+                      {event.todo_dia
+                        ? 'Todo el día'
+                        : `${formatDateTime(event.fecha_inicio)} — ${formatDateTime(event.fecha_fin)}`}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingId(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingId ? t.calendario.editarEvento : t.calendario.nuevoEvento}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>{t.calendario.titulo_label}</Label>
+              <Input value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>{t.calendario.descripcion}</Label>
+              <Textarea value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} rows={2} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{t.calendario.fechaInicio}</Label>
+                <Input type="datetime-local" value={form.fecha_inicio} onChange={(e) => setForm({ ...form, fecha_inicio: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>{t.calendario.fechaFin}</Label>
+                <Input type="datetime-local" value={form.fecha_fin} onChange={(e) => setForm({ ...form, fecha_fin: e.target.value })} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>{t.calendario.cliente}</Label>
+              <Select value={form.cliente_id || 'none'} onValueChange={(v) => setForm({ ...form, cliente_id: v === 'none' ? '' : v })}>
+                <SelectTrigger><SelectValue placeholder={t.calendario.sinCliente} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t.calendario.sinCliente}</SelectItem>
+                  {clientes.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>{t.clientes.color}</Label>
+              <Input type="color" className="w-14 h-10 p-1 cursor-pointer" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t.common.cancelar}</Button>
+            {editingId && (
+              <Button variant="destructive" onClick={handleDelete} disabled={saving}>
+                {saving ? t.common.cargando : t.common.eliminar}
+              </Button>
+            )}
+            <Button onClick={handleSave} disabled={saving || !form.titulo.trim()}>
+              {saving ? t.common.cargando : editingId ? t.common.guardar : t.common.crear}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

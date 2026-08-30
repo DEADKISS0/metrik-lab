@@ -2,15 +2,26 @@
 
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
+import { SidebarProvider, useSidebar } from '@/contexts/SidebarContext'
+
+function DashboardShell({ children }: { children: React.ReactNode }) {
+  const { width } = useSidebar()
+  return (
+    <div className="min-h-screen">
+      <div className="app-bg" aria-hidden />
+      <Sidebar />
+      <div className="transition-all duration-300" style={{ paddingLeft: width }}>
+        <Topbar />
+        <main className="p-6 max-w-[1600px] mx-auto">{children}</main>
+      </div>
+    </div>
+  )
+}
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background">
-      <Sidebar />
-      <div className="pl-64 transition-all duration-300">
-        <Topbar />
-        <main className="p-6">{children}</main>
-      </div>
-    </div>
+    <SidebarProvider>
+      <DashboardShell>{children}</DashboardShell>
+    </SidebarProvider>
   )
 }

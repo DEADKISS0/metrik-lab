@@ -1,196 +1,255 @@
 'use client'
 
+import { useCallback, useMemo } from 'react'
 import { useApp } from '@/contexts/AppContext'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAuth } from '@/contexts/AuthContext'
+import { createClient } from '@/lib/supabase/client'
+import { useFetch } from '@/hooks/use-fetch'
+import type { Cliente, Gasto } from '@/lib/types'
+import { formatCurrency, toLocalDateStr } from '@/lib/utils'
+import { PageHeader } from '@/components/shared/page-header'
+import { EmptyState } from '@/components/shared/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Download, TrendingUp, TrendingDown, BarChart3 } from 'lucide-react'
-import { formatCurrency } from '@/lib/utils'
+import { BarChart3, Download } from 'lucide-react'
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+} from 'recharts'
+import toast from 'react-hot-toast'
 
-const MESES_DATA = [
-  { mes: 'Mar', ingresos: 7800000, gastos: 650000 },
-  { mes: 'Abr', ingresos: 8200000, gastos: 720000 },
-  { mes: 'May', ingresos: 8500000, gastos: 680000 },
-  { mes: 'Jun', ingresos: 8900000, gastos: 750000 },
-  { mes: 'Jul', ingresos: 9100000, gastos: 800000 },
-  { mes: 'Ago', ingresos: 9300000, gastos: 788000 },
-]
+type ClienteReporte = {
+  id: string
+  nombre: string
+  ingresos: number
+  costos: number
+  neto: number
+}
 
-const CLIENTES_DATA = [
-  { nombre: 'Banca', ingresos: 2000000, costos: 540000, neto: 730000 },
-  { nombre: 'Candilejas', ingresos: 2000000, costos: 0, neto: 2000000 },
-  { nombre: 'Numa', ingresos: 1500000, costos: 0, neto: 1500000 },
-  { nombre: 'Plazoleta Jardín', ingresos: 1500000, costos: 0, neto: 1500000 },
-  { nombre: 'La Carreta', ingresos: 250000, costos: 0, neto: 250000 },
-  { nombre: 'MYT Zipaquirá', ingresos: 250000, costos: 0, neto: 250000 },
-  { nombre: 'MYT Chía', ingresos: 500000, costos: 240000, neto: 260000 },
-  { nombre: 'Sátiro', ingresos: 500000, costos: 0, neto: 500000 },
-]
+type ReportData = {
+  chartData: { mes: string; ingresos: number | null; gastos: number }[]
+  clientes: ClienteReporte[]
+  hasData: boolean
+}
+
+const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
+function getLast6Months(): { key: string; label: string; start: string; end: string }[] {
+  const months = []
+  const now = new Date()
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const start = toLocalDateStr(new Date(d.getFullYear(), d.getMonth(), 1))
+    const end = toLocalDateStr(new Date(d.getFullYear(), d.getMonth() + 1, 0))
+    months.push({
+      key: `${d.getFullYear()}-${d.getMonth()}`,
+      label: MESES_CORTOS[d.getMonth()],
+      start,
+      end,
+    })
+  }
+  return months
+}
+
+function exportReportCSV(clientes: ClienteReporte[]) {
+  const headers = ['Cliente', 'Ingresos', 'Costos', 'Neto', 'Margen']
+  const rows = clientes.map((c) => [
+    `"${c.nombre.replace(/"/g, '""')}"`,
+    c.ingresos,
+    c.costos,
+    c.neto,
+    c.ingresos > 0 ? `${((c.neto / c.ingresos) * 100).toFixed(1)}%` : '0%',
+  ])
+  const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `reportes-${new Date().toISOString().split('T')[0]}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 export default function ReportesPage() {
   const { t } = useApp()
+  const { user } = useAuth()
+  const supabase = createClient()
 
-  const maxIngresos = Math.max(...MESES_DATA.map(m => m.ingresos))
+  const fetcher = useCallback(async (): Promise<ReportData> => {
+    if (!user?.id) return { chartData: [], clientes: [], hasData: false }
+
+    const months = getLast6Months()
+    const rangeStart = months[0].start
+    const rangeEnd = months[months.length - 1].end
+
+    const [clientesRes, gastosRes] = await Promise.all([
+      supabase.from('clientes').select('*').eq('owner_id', user.id).eq('activo', true),
+      supabase.from('gastos').select('*').eq('owner_id', user.id).gte('fecha', rangeStart).lte('fecha', rangeEnd),
+    ])
+
+    if (clientesRes.error) throw new Error(clientesRes.error.message)
+    if (gastosRes.error) throw new Error(gastosRes.error.message)
+
+    const clientesList = clientesRes.data ?? []
+    const gastosList = gastosRes.data ?? []
+
+    const facturacionMensual = clientesList.reduce((sum, c) => sum + c.pago_mensual, 0)
+
+    // No historical income data exists (only current recurring billing from
+    // active clients), so report it only for the current month instead of
+    // fabricating an identical value for all 6 months.
+    const chartData = months.map((m, idx) => {
+      const gastosMes = gastosList
+        .filter((g: Gasto) => g.fecha >= m.start && g.fecha <= m.end)
+        .reduce((sum, g) => sum + g.monto, 0)
+      return {
+        mes: m.label,
+        ingresos: idx === months.length - 1 ? facturacionMensual : null,
+        gastos: gastosMes,
+      }
+    })
+
+    // General expenses (no client assigned) must count in the global totals,
+    // otherwise the footer cost total disagrees with the chart.
+    const gastosSinCliente = gastosList
+      .filter((g: Gasto) => !g.cliente_id)
+      .reduce((sum, g) => sum + g.monto, 0)
+
+    const clientesReporte: ClienteReporte[] = [
+      ...clientesList.map((c: Cliente) => {
+        const costos = gastosList
+          .filter((g: Gasto) => g.cliente_id === c.id)
+          .reduce((sum, g) => sum + g.monto, 0)
+        const ingresos = c.pago_mensual
+        return { id: c.id, nombre: c.nombre, ingresos, costos, neto: ingresos - costos }
+      }),
+      ...(gastosSinCliente > 0
+        ? [{ id: 'sin-cliente', nombre: 'Sin cliente', ingresos: 0, costos: gastosSinCliente, neto: -gastosSinCliente }]
+        : []),
+    ].sort((a, b) => b.neto - a.neto)
+
+    const hasData = clientesList.length > 0 || gastosList.length > 0
+
+    return { chartData, clientes: clientesReporte, hasData }
+  }, [user?.id, supabase])
+
+  const { data, loading, error } = useFetch(fetcher, [user?.id])
+
+  const totals = useMemo(() => {
+    if (!data?.clientes.length) return { ingresos: 0, costos: 0, neto: 0 }
+    return data.clientes.reduce(
+      (acc, c) => ({ ingresos: acc.ingresos + c.ingresos, costos: acc.costos + c.costos, neto: acc.neto + c.neto }),
+      { ingresos: 0, costos: 0, neto: 0 }
+    )
+  }, [data?.clientes])
+
+  if (error) {
+    return <div className="glass-panel rounded-2xl p-8 text-center text-destructive">{error}</div>
+  }
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t.reportes.titulo}</h1>
-          <p className="text-muted-foreground mt-1">{t.reportes.subtitulo}</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2">
-            <Download className="h-4 w-4" />
-            {t.reportes.exportarCSV}
-          </Button>
-          <Button variant="gold" className="gap-2">
-            <Download className="h-4 w-4" />
-            {t.reportes.exportarPDF}
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6 animate-fade-in">
+      <PageHeader title={t.reportes.titulo} subtitle={t.reportes.subtitulo}>
+        <Button
+          variant="outline"
+          className="gap-2"
+          onClick={() => data?.clientes.length && exportReportCSV(data.clientes)}
+          disabled={!data?.clientes.length}
+        >
+          <Download className="h-4 w-4" />
+          {t.reportes.exportarCSV}
+        </Button>
+      </PageHeader>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">{t.reportes.mesActual}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">{formatCurrency(9300000)}</div>
-            <div className="flex items-center gap-1 mt-1">
-              <TrendingUp className="h-3 w-3 text-success" />
-              <span className="text-xs text-success">+2.2% vs mes anterior</span>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">{t.reportes.mesAnterior}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(9100000)}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">{t.reportes.variacion}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">+{formatCurrency(200000)}</div>
-            <div className="text-xs text-muted-foreground mt-1">+2.2% crecimiento</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Income vs Expenses Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-gold" />
-            {t.reportes.ingresosVsGastos}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {MESES_DATA.map((mes) => (
-              <div key={mes.mes} className="flex items-center gap-4">
-                <span className="text-sm font-mono w-8 text-muted-foreground">{mes.mes}</span>
-                <div className="flex-1 flex gap-1 h-8">
-                  <div
-                    className="bg-success/80 rounded-md flex items-center justify-end pr-2 transition-all duration-500"
-                    style={{ width: `${(mes.ingresos / maxIngresos) * 100}%` }}
-                  >
-                    <span className="text-[10px] text-white font-mono hidden sm:block">
-                      {formatCurrency(mes.ingresos)}
-                    </span>
-                  </div>
-                </div>
-                <div className="w-20">
-                  <div className="h-3 bg-destructive/20 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-destructive rounded-full transition-all duration-500"
-                      style={{ width: `${(mes.gastos / 1000000) * 100}%` }}
-                    />
-                  </div>
-                  <span className="text-[10px] text-muted-foreground font-mono">
-                    {formatCurrency(mes.gastos)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <div className="h-2.5 w-2.5 rounded bg-success/80" />
-              <span>Ingresos</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="h-2.5 w-2.5 rounded bg-destructive" />
-              <span>Gastos</span>
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-80" />
+          <Skeleton className="h-64" />
+        </div>
+      ) : !data?.hasData ? (
+        <EmptyState
+          icon={BarChart3}
+          title={t.reportes.sinDatos}
+          description={t.reportes.subtitulo}
+        />
+      ) : (
+        <>
+          <div className="glass-panel rounded-2xl p-5">
+            <h2 className="text-lg font-semibold flex items-center gap-2 mb-6">
+              <BarChart3 className="h-5 w-5 text-primary" />
+              {t.reportes.ingresosVsGastos}
+            </h2>
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                  <XAxis dataKey="mes" stroke="rgba(255,255,255,0.5)" fontSize={12} />
+                  <YAxis stroke="rgba(255,255,255,0.5)" fontSize={12} tickFormatter={(v) => `${(v / 1000000).toFixed(1)}M`} />
+                  <Tooltip
+                    formatter={(value: number) => formatCurrency(value)}
+                    contentStyle={{ background: 'rgba(20,10,40,0.95)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '12px' }}
+                  />
+                  <Legend />
+                  <Bar dataKey="ingresos" name="Ingresos (mes actual)" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="gastos" name="Gastos" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* By Client */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-gold" />
-            {t.reportes.porCliente}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left p-4 text-xs font-medium text-muted-foreground">{t.common.cliente}</th>
-                  <th className="text-right p-4 text-xs font-medium text-muted-foreground">Ingresos</th>
-                  <th className="text-right p-4 text-xs font-medium text-muted-foreground">Costos</th>
-                  <th className="text-right p-4 text-xs font-medium text-muted-foreground">Neto</th>
-                  <th className="text-right p-4 text-xs font-medium text-muted-foreground">Margen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CLIENTES_DATA.map((c) => (
-                  <tr key={c.nombre} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="p-4 text-sm font-medium">{c.nombre}</td>
-                    <td className="p-4 text-sm font-mono text-right text-success">{formatCurrency(c.ingresos)}</td>
-                    <td className="p-4 text-sm font-mono text-right text-destructive">
-                      {c.costos > 0 ? `-${formatCurrency(c.costos)}` : '$0'}
-                    </td>
-                    <td className="p-4 text-sm font-mono text-right font-semibold">{formatCurrency(c.neto)}</td>
+          <div className="glass-panel rounded-2xl overflow-hidden">
+            <div className="p-5 border-b border-border/50">
+              <h2 className="text-lg font-semibold">{t.reportes.porCliente}</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border/50 bg-muted/30">
+                    <th className="text-left p-4 text-xs font-medium text-muted-foreground">{t.common.cliente}</th>
+                    <th className="text-right p-4 text-xs font-medium text-muted-foreground">Ingresos</th>
+                    <th className="text-right p-4 text-xs font-medium text-muted-foreground">Costos</th>
+                    <th className="text-right p-4 text-xs font-medium text-muted-foreground">Neto</th>
+                    <th className="text-right p-4 text-xs font-medium text-muted-foreground">Margen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.clientes.map((c) => (
+                    <tr key={c.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20 transition-colors">
+                      <td className="p-4 text-sm font-medium">{c.nombre}</td>
+                      <td className="p-4 text-sm font-mono text-right text-success">{formatCurrency(c.ingresos)}</td>
+                      <td className="p-4 text-sm font-mono text-right text-destructive">
+                        {c.costos > 0 ? `-${formatCurrency(c.costos)}` : formatCurrency(0)}
+                      </td>
+                      <td className="p-4 text-sm font-mono text-right font-semibold">{formatCurrency(c.neto)}</td>
+                      <td className="p-4 text-right">
+                        <span className={`text-xs font-mono font-medium px-2 py-0.5 rounded-full ${
+                          c.ingresos > 0 && c.neto / c.ingresos >= 0.8 ? 'bg-success/10 text-success' :
+                          c.ingresos > 0 && c.neto / c.ingresos >= 0.5 ? 'bg-primary/10 text-primary' :
+                          'bg-destructive/10 text-destructive'
+                        }`}>
+                          {c.ingresos > 0 ? `${((c.neto / c.ingresos) * 100).toFixed(1)}%` : '—'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border/50 bg-muted/30 font-semibold">
+                    <td className="p-4 text-sm">Total</td>
+                    <td className="p-4 text-sm font-mono text-right text-success">{formatCurrency(totals.ingresos)}</td>
+                    <td className="p-4 text-sm font-mono text-right text-destructive">-{formatCurrency(totals.costos)}</td>
+                    <td className="p-4 text-sm font-mono text-right">{formatCurrency(totals.neto)}</td>
                     <td className="p-4 text-right">
-                      <span className={`text-xs font-mono font-medium px-2 py-0.5 rounded-full ${
-                        c.neto / c.ingresos >= 0.8 ? 'bg-success/10 text-success' :
-                        c.neto / c.ingresos >= 0.5 ? 'bg-gold/10 text-gold' :
-                        'bg-destructive/10 text-destructive'
-                      }`}>
-                        {((c.neto / c.ingresos) * 100).toFixed(1)}%
+                      <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-success/10 text-success">
+                        {totals.ingresos > 0 ? `${((totals.neto / totals.ingresos) * 100).toFixed(1)}%` : '—'}
                       </span>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t bg-muted/50 font-semibold">
-                  <td className="p-4 text-sm">Total</td>
-                  <td className="p-4 text-sm font-mono text-right text-success">{formatCurrency(9300000)}</td>
-                  <td className="p-4 text-sm font-mono text-right text-destructive">-{formatCurrency(788000)}</td>
-                  <td className="p-4 text-sm font-mono text-right">{formatCurrency(7782000)}</td>
-                  <td className="p-4 text-right">
-                    <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-success/10 text-success">
-                      83.7%
-                    </span>
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                </tfoot>
+              </table>
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        </>
+      )}
     </div>
   )
 }

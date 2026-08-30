@@ -1,70 +1,260 @@
 'use client'
 
+import { useCallback, useState } from 'react'
 import { useApp } from '@/contexts/AppContext'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAuth } from '@/contexts/AuthContext'
+import { createClient } from '@/lib/supabase/client'
+import { useFetch } from '@/hooks/use-fetch'
+import type { Cliente } from '@/lib/types'
+import { formatCurrency, getInitials, slugify } from '@/lib/utils'
+import { PageHeader } from '@/components/shared/page-header'
+import { EmptyState } from '@/components/shared/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Plus, Users } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Users, Pencil, Trash2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
-const MOCK_CLIENTS = [
-  { id: '1', nombre: 'Sátiro', pago: 500000, servicios: ['Pauta'], color: '#e0603a', activo: true },
-  { id: '2', nombre: 'Numa', pago: 1500000, servicios: ['Copywriting', 'Grabación', 'Edición', 'Pauta'], color: '#2f7d5b', activo: true },
-  { id: '3', nombre: 'Plazoleta Jardín', pago: 1500000, servicios: ['Copywriting', 'Grabación', 'Edición', 'Pauta'], color: '#c99a2e', activo: true },
-  { id: '4', nombre: 'La Carreta', pago: 250000, servicios: ['Administración', 'Community', 'Pauta'], color: '#6366f1', activo: true },
-  { id: '5', nombre: 'Mar y Tierra — Zipaquirá', pago: 250000, servicios: ['Administración', 'Community', 'Pauta'], color: '#8b5cf6', activo: true },
-  { id: '6', nombre: 'Mar y Tierra — Chía', pago: 500000, servicios: ['Copywriting', 'Grabación', 'Edición', 'Pauta'], color: '#ec4899', activo: true },
-  { id: '7', nombre: 'Banca', pago: 2000000, servicios: ['Copywriting', 'Grabación', 'Edición', 'Pauta'], color: '#14b8a6', activo: true },
-  { id: '8', nombre: 'Candilejas', pago: 2000000, servicios: ['Copywriting', 'Grabación', 'Edición', 'Pauta'], color: '#f59e0b', activo: true },
-]
+const DEFAULT_COLOR = '#8b5cf6'
+
+type FormState = {
+  nombre: string
+  pago_mensual: string
+  servicios: string
+  color: string
+  notas: string
+}
+
+const emptyForm: FormState = {
+  nombre: '',
+  pago_mensual: '',
+  servicios: '',
+  color: DEFAULT_COLOR,
+  notas: '',
+}
 
 export default function ClientesPage() {
   const { t } = useApp()
+  const { user } = useAuth()
+  const supabase = createClient()
+
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [editing, setEditing] = useState<Cliente | null>(null)
+  const [form, setForm] = useState<FormState>(emptyForm)
+  const [saving, setSaving] = useState(false)
+
+  const fetcher = useCallback(async () => {
+    if (!user?.id) return []
+    const { data, error } = await supabase
+      .from('clientes')
+      .select('*')
+      .eq('owner_id', user.id)
+      .order('nombre')
+    if (error) throw new Error(error.message)
+    return data
+  }, [user?.id, supabase])
+
+  const { data: clientes, loading, error, reload } = useFetch(fetcher, [user?.id])
+
+  const openCreate = () => {
+    setEditing(null)
+    setForm(emptyForm)
+    setDialogOpen(true)
+  }
+
+  const openEdit = (cliente: Cliente) => {
+    setEditing(cliente)
+    setForm({
+      nombre: cliente.nombre,
+      pago_mensual: String(cliente.pago_mensual),
+      servicios: cliente.servicios.join(', '),
+      color: cliente.color,
+      notas: cliente.notas ?? '',
+    })
+    setDialogOpen(true)
+  }
+
+  const handleSave = async () => {
+    if (!user?.id || !form.nombre.trim()) return
+    const pagoMensual = Number(form.pago_mensual) || 0
+    if (pagoMensual < 0) {
+      toast.error(t.clientes.pagoInvalido)
+      return
+    }
+    setSaving(true)
+    try {
+      const payload = {
+        nombre: form.nombre.trim(),
+        pago_mensual: pagoMensual,
+        servicios: form.servicios.split(',').map((s) => s.trim()).filter(Boolean),
+        color: form.color || DEFAULT_COLOR,
+        notas: form.notas.trim() || null,
+        slug: slugify(form.nombre),
+      }
+
+      if (editing) {
+        const { error: updateError } = await supabase
+          .from('clientes')
+          .update(payload)
+          .eq('id', editing.id)
+        if (updateError) throw updateError
+        toast.success(t.clientes.actualizado)
+      } else {
+        const { error: insertError } = await supabase
+          .from('clientes')
+          .insert({ ...payload, owner_id: user.id })
+        if (insertError) throw insertError
+        toast.success(t.clientes.creado)
+      }
+      setDialogOpen(false)
+      reload()
+    } catch (e) {
+      const err = e as { code?: string; message?: string }
+      if (err?.code === '23505') {
+        toast.error(t.clientes.duplicado)
+      } else {
+        toast.error(err?.message || t.common.error)
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (cliente: Cliente) => {
+    if (!window.confirm(t.clientes.confirmarEliminar)) return
+    const { error: deleteError } = await supabase.from('clientes').delete().eq('id', cliente.id)
+    if (deleteError) {
+      toast.error(deleteError.message)
+      return
+    }
+    toast.success(t.clientes.eliminado)
+    reload()
+  }
+
+  if (error) {
+    return (
+      <div className="glass-panel rounded-2xl p-8 text-center text-destructive">
+        {error}
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t.clientes.titulo}</h1>
-          <p className="text-muted-foreground mt-1">{t.clientes.subtitulo}</p>
-        </div>
-        <Button className="gap-2">
-          <Plus className="h-4 w-4" />
-          {t.clientes.nuevoCliente}
-        </Button>
-      </div>
+    <div className="space-y-6 animate-fade-in">
+      <PageHeader
+        title={t.clientes.titulo}
+        subtitle={t.clientes.subtitulo}
+        actionLabel={t.clientes.nuevoCliente}
+        onAction={openCreate}
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {MOCK_CLIENTS.map((client) => (
-          <Card key={client.id} className="group hover:shadow-md hover:border-gold/30 transition-all duration-200 cursor-pointer">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className="h-36" />
+          ))}
+        </div>
+      ) : !clientes?.length ? (
+        <EmptyState
+          icon={Users}
+          title={t.clientes.sinClientes}
+          description={t.clientes.crearPrimerCliente}
+          actionLabel={t.clientes.nuevoCliente}
+          onAction={openCreate}
+        />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {clientes.map((cliente) => (
+            <div
+              key={cliente.id}
+              className="glass-panel glass-panel-hover rounded-2xl p-4 group transition-all duration-200"
+            >
+              <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className="h-10 w-10 rounded-lg flex items-center justify-center text-white font-bold text-sm"
-                    style={{ backgroundColor: client.color }}
+                    className="h-10 w-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0"
+                    style={{ backgroundColor: cliente.color }}
                   >
-                    {client.nombre.charAt(0)}
+                    {getInitials(cliente.nombre)}
                   </div>
-                  <div>
-                    <CardTitle className="text-base">{client.nombre}</CardTitle>
-                    <p className="text-xs text-muted-foreground font-mono">
-                      ${client.pago.toLocaleString('es-CO')}/mes
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0"
+                        style={{ backgroundColor: cliente.color }}
+                      />
+                      <h3 className="font-semibold truncate">{cliente.nombre}</h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                      {formatCurrency(cliente.pago_mensual)}/mes
                     </p>
                   </div>
                 </div>
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(cliente)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(cliente)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
-            </CardHeader>
-            <CardContent>
               <div className="flex flex-wrap gap-1.5">
-                {client.servicios.map((s) => (
-                  <span key={s} className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                {cliente.servicios.map((s) => (
+                  <Badge key={s} variant="secondary" className="text-[10px]">
                     {s}
-                  </span>
+                  </Badge>
                 ))}
               </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editing ? t.clientes.editarCliente : t.clientes.nuevoCliente}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="nombre">{t.clientes.nombre}</Label>
+              <Input id="nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pago">{t.clientes.pagoMensual}</Label>
+              <Input id="pago" type="number" value={form.pago_mensual} onChange={(e) => setForm({ ...form, pago_mensual: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="servicios">{t.clientes.servicios}</Label>
+              <Input id="servicios" placeholder="Copywriting, Pauta, Edición" value={form.servicios} onChange={(e) => setForm({ ...form, servicios: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="color">{t.clientes.color}</Label>
+              <div className="flex gap-2">
+                <Input id="color" type="color" className="w-14 h-10 p-1 cursor-pointer" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+                <Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="font-mono" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="notas">{t.clientes.notas}</Label>
+              <Textarea id="notas" value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} rows={3} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t.common.cancelar}</Button>
+            <Button onClick={handleSave} disabled={saving || !form.nombre.trim()}>
+              {saving ? t.common.cargando : editing ? t.common.guardar : t.common.crear}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

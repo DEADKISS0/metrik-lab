@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS gastos (
   concepto TEXT NOT NULL,
   monto NUMERIC(12,2) NOT NULL,
   categoria TEXT CHECK (categoria IN ('produccion', 'pauta', 'herramientas', 'viaticos', 'otro')),
-  fecha DATE DEFAULT CURRENT_DATE,
+  fecha DATE DEFAULT (now() AT TIME ZONE 'America/Bogota')::date,
   comprobante_url TEXT,
   notas TEXT,
   created_at TIMESTAMPTZ DEFAULT now()
@@ -165,7 +165,13 @@ CREATE POLICY "Users can delete own colaboradores" ON colaboradores FOR DELETE U
 
 -- Proyectos: users can only see/edit their own projects
 CREATE POLICY "Users can view own proyectos" ON proyectos FOR SELECT USING (auth.uid() = owner_id);
-CREATE POLICY "Users can insert own proyectos" ON proyectos FOR INSERT WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can insert own proyectos" ON proyectos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND (
+    cliente_id IS NULL
+    OR EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+  )
+);
 CREATE POLICY "Users can update own proyectos" ON proyectos FOR UPDATE USING (auth.uid() = owner_id);
 CREATE POLICY "Users can delete own proyectos" ON proyectos FOR DELETE USING (auth.uid() = owner_id);
 
@@ -178,6 +184,8 @@ CREATE POLICY "Users can insert own tareas" ON tareas FOR INSERT WITH CHECK (
 );
 CREATE POLICY "Users can update own tareas" ON tareas FOR UPDATE USING (
   EXISTS (SELECT 1 FROM proyectos WHERE proyectos.id = tareas.proyecto_id AND proyectos.owner_id = auth.uid())
+) WITH CHECK (
+  EXISTS (SELECT 1 FROM proyectos WHERE proyectos.id = tareas.proyecto_id AND proyectos.owner_id = auth.uid())
 );
 CREATE POLICY "Users can delete own tareas" ON tareas FOR DELETE USING (
   EXISTS (SELECT 1 FROM proyectos WHERE proyectos.id = tareas.proyecto_id AND proyectos.owner_id = auth.uid())
@@ -185,13 +193,29 @@ CREATE POLICY "Users can delete own tareas" ON tareas FOR DELETE USING (
 
 -- Gastos: users can only see/edit their own expenses
 CREATE POLICY "Users can view own gastos" ON gastos FOR SELECT USING (auth.uid() = owner_id);
-CREATE POLICY "Users can insert own gastos" ON gastos FOR INSERT WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can insert own gastos" ON gastos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND (
+    cliente_id IS NULL
+    OR EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+  )
+  AND (
+    colaborador_id IS NULL
+    OR EXISTS (SELECT 1 FROM colaboradores WHERE colaboradores.id = colaborador_id AND colaboradores.owner_id = auth.uid())
+  )
+);
 CREATE POLICY "Users can update own gastos" ON gastos FOR UPDATE USING (auth.uid() = owner_id);
 CREATE POLICY "Users can delete own gastos" ON gastos FOR DELETE USING (auth.uid() = owner_id);
 
 -- Calendario Eventos: users can only see/edit their own events
 CREATE POLICY "Users can view own eventos" ON calendario_eventos FOR SELECT USING (auth.uid() = owner_id);
-CREATE POLICY "Users can insert own eventos" ON calendario_eventos FOR INSERT WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can insert own eventos" ON calendario_eventos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND (
+    cliente_id IS NULL
+    OR EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+  )
+);
 CREATE POLICY "Users can update own eventos" ON calendario_eventos FOR UPDATE USING (auth.uid() = owner_id);
 CREATE POLICY "Users can delete own eventos" ON calendario_eventos FOR DELETE USING (auth.uid() = owner_id);
 
@@ -199,10 +223,13 @@ CREATE POLICY "Users can delete own eventos" ON calendario_eventos FOR DELETE US
 CREATE POLICY "Users can view own notificaciones" ON notificaciones FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can insert own notificaciones" ON notificaciones FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own notificaciones" ON notificaciones FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete own notificaciones" ON notificaciones FOR DELETE USING (auth.uid() = user_id);
 
 -- Invitaciones: users can see invitations they sent
 CREATE POLICY "Users can view own invitaciones" ON invitaciones FOR SELECT USING (auth.uid() = owner_id);
 CREATE POLICY "Users can insert own invitaciones" ON invitaciones FOR INSERT WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can update own invitaciones" ON invitaciones FOR UPDATE USING (auth.uid() = owner_id);
+CREATE POLICY "Users can delete own invitaciones" ON invitaciones FOR DELETE USING (auth.uid() = owner_id);
 
 -- Function to create profile on signup
 CREATE OR REPLACE FUNCTION handle_new_user()

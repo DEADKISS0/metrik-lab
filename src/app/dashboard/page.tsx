@@ -1,169 +1,237 @@
 'use client'
 
+import { useCallback } from 'react'
 import { useApp } from '@/contexts/AppContext'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatCurrency } from '@/lib/utils'
+import { useAuth } from '@/contexts/AuthContext'
+import { createClient } from '@/lib/supabase/client'
+import { useFetch } from '@/hooks/use-fetch'
+import type { CalendarioEvento } from '@/lib/types'
+import { formatCurrency, formatDateTime, toLocalDateStr } from '@/lib/utils'
+import { StatCard } from '@/components/shared/stat-card'
+import { EmptyState } from '@/components/shared/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
-  DollarSign, TrendingUp, FolderKanban, AlertTriangle,
-  CheckCircle2, Clock, Calendar
+  DollarSign, TrendingUp, FolderKanban, CheckCircle2, Calendar, Sparkles,
 } from 'lucide-react'
 
-const MOCK_DATA = {
-  facturacion: 9300000,
-  gastos: 788000,
-  utilidad: 7782000,
-  proyectosActivos: 7,
-  tareasHoy: 3,
-  eventosHoy: 2,
-  alertas: 2,
+type TareaHoy = {
+  id: string
+  titulo: string
+  proyecto: string
+  cliente: string | null
+}
+
+type DashboardData = {
+  facturacion: number
+  gastosMes: number
+  utilidad: number
+  proyectosActivos: number
+  tareasHoy: TareaHoy[]
+  eventosHoy: CalendarioEvento[]
+}
+
+function getGreeting(locale: 'es' | 'en'): string {
+  const hour = new Date().getHours()
+  if (locale === 'en') {
+    if (hour < 12) return 'Good morning'
+    if (hour < 18) return 'Good afternoon'
+    return 'Good evening'
+  }
+  if (hour < 12) return 'Buenos días'
+  if (hour < 18) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+function getTodayRange() {
+  const today = new Date()
+  // Local date string for DATE columns (tareas.fecha_limite, gastos.fecha)
+  const dateStr = toLocalDateStr(today)
+  // Local midnight → real UTC instants for TIMESTAMPTZ columns (calendario_eventos)
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString()
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).toISOString()
+  return {
+    dateStr,
+    start,
+    end,
+    monthStart: toLocalDateStr(new Date(today.getFullYear(), today.getMonth(), 1)),
+    monthEnd: toLocalDateStr(new Date(today.getFullYear(), today.getMonth() + 1, 0)),
+  }
 }
 
 export default function DashboardPage() {
-  const { t } = useApp()
+  const { t, locale } = useApp()
+  const { user } = useAuth()
+  const supabase = createClient()
 
-  const kpis = [
-    {
-      title: t.dashboard.facturacionMes,
-      value: formatCurrency(MOCK_DATA.facturacion),
-      icon: DollarSign,
-      color: 'text-success',
-      bgColor: 'bg-success/10',
-    },
-    {
-      title: t.dashboard.gastosMes,
-      value: formatCurrency(MOCK_DATA.gastos),
-      icon: TrendingUp,
-      color: 'text-destructive',
-      bgColor: 'bg-destructive/10',
-    },
-    {
-      title: t.dashboard.utilidadNeta,
-      value: formatCurrency(MOCK_DATA.utilidad),
-      icon: DollarSign,
-      color: 'text-gold',
-      bgColor: 'bg-gold/10',
-    },
-    {
-      title: t.dashboard.proyectosActivos,
-      value: MOCK_DATA.proyectosActivos.toString(),
-      icon: FolderKanban,
-      color: 'text-primary',
-      bgColor: 'bg-primary/10',
-    },
-  ]
+  const fetcher = useCallback(async (): Promise<DashboardData> => {
+    if (!user?.id) {
+      return { facturacion: 0, gastosMes: 0, utilidad: 0, proyectosActivos: 0, tareasHoy: [], eventosHoy: [] }
+    }
+
+    const { dateStr, start, end, monthStart, monthEnd } = getTodayRange()
+
+    const [clientesRes, gastosRes, proyectosRes, tareasRes, eventosRes] = await Promise.all([
+      supabase.from('clientes').select('pago_mensual').eq('owner_id', user.id).eq('activo', true),
+      supabase.from('gastos').select('monto').eq('owner_id', user.id).gte('fecha', monthStart).lte('fecha', monthEnd),
+      supabase.from('proyectos').select('id', { count: 'exact', head: true }).eq('owner_id', user.id).neq('estado', 'completado'),
+      supabase
+        .from('tareas')
+        .select('id, titulo, proyectos!inner(titulo, owner_id, clientes(nombre))')
+        .eq('fecha_limite', dateStr)
+        .eq('completada', false)
+        .eq('proyectos.owner_id', user.id),
+      supabase
+        .from('calendario_eventos')
+        .select('*')
+        .eq('owner_id', user.id)
+        .gte('fecha_inicio', start)
+        .lt('fecha_inicio', end)
+        .order('fecha_inicio'),
+    ])
+
+    if (clientesRes.error) throw new Error(clientesRes.error.message)
+    if (gastosRes.error) throw new Error(gastosRes.error.message)
+    if (proyectosRes.error) throw new Error(proyectosRes.error.message)
+    if (tareasRes.error) throw new Error(tareasRes.error.message)
+    if (eventosRes.error) throw new Error(eventosRes.error.message)
+
+    const facturacion = (clientesRes.data ?? []).reduce((sum, c) => sum + c.pago_mensual, 0)
+    const gastosMes = (gastosRes.data ?? []).reduce((sum, g) => sum + g.monto, 0)
+
+    const tareasHoy = (tareasRes.data ?? []).map((tarea) => {
+      const proyecto = tarea.proyectos as { titulo: string; clientes: { nombre: string } | null }
+      return {
+        id: tarea.id,
+        titulo: tarea.titulo,
+        proyecto: proyecto.titulo,
+        cliente: proyecto.clientes?.nombre ?? null,
+      }
+    })
+
+    return {
+      facturacion,
+      gastosMes,
+      utilidad: facturacion - gastosMes,
+      proyectosActivos: proyectosRes.count ?? 0,
+      tareasHoy,
+      eventosHoy: eventosRes.data ?? [],
+    }
+  }, [user?.id, supabase])
+
+  const { data, loading, error } = useFetch(fetcher, [user?.id])
+
+  const displayName = user?.user_metadata?.full_name ?? user?.email?.split('@')[0] ?? ''
+
+  if (error) {
+    return (
+      <div className="glass-panel rounded-2xl p-8 text-center text-destructive">
+        {error}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8 animate-fade-in">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t.dashboard.titulo}</h1>
-        <p className="text-muted-foreground mt-1">{t.dashboard.subtitulo}</p>
+      {/* Hero banner */}
+      <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-violet-600/20 via-fuchsia-600/10 to-transparent pointer-events-none" />
+        <div className="relative flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-primary/30">
+            <Sparkles className="h-6 w-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gradient">
+              {getGreeting(locale)}{displayName ? `, ${displayName}` : ''}
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              {user?.email ?? t.dashboard.subtitulo}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((kpi) => (
-          <Card key={kpi.title} className="relative overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {kpi.title}
-              </CardTitle>
-              <div className={`p-2 rounded-lg ${kpi.bgColor}`}>
-                <kpi.icon className={`h-4 w-4 ${kpi.color}`} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{kpi.value}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Two columns: Tasks + Events */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Tasks */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-gold" />
-              {t.dashboard.proximasTareas}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {[
-              { title: 'Revisar creativos de Numa', time: '10:00 AM', client: 'Numa' },
-              { title: 'Publicar contenido Plazoleta', time: '2:00 PM', client: 'Plazoleta Jardín' },
-              { title: 'Reporte mensual Banca', time: '4:00 PM', client: 'Banca' },
-            ].map((task, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-                <div className="h-2 w-2 rounded-full bg-gold shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{task.title}</p>
-                  <p className="text-xs text-muted-foreground">{task.client}</p>
-                </div>
-                <span className="text-xs text-muted-foreground font-mono whitespace-nowrap">{task.time}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Events */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-gold" />
-              {t.dashboard.eventosHoy}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {[
-              { title: 'Reunión con Sátiro', time: '9:00 AM - 10:00 AM', type: 'Reunión' },
-              { title: 'Grabación Candilejas', time: '3:00 PM - 6:00 PM', type: 'Producción' },
-            ].map((event, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-                <div className="h-10 w-1 rounded-full bg-gold shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{event.title}</p>
-                  <p className="text-xs text-muted-foreground">{event.type}</p>
-                </div>
-                <span className="text-xs text-muted-foreground font-mono whitespace-nowrap">{event.time}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Alerts */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
-            {t.dashboard.alertas}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {[
-            { title: 'Mar y Tierra Chía — confirmar edición', desc: 'La edición de Dani ($240.000) está como costo propio. ¿El cliente también cubre a Dani?' },
-            { title: 'Proyección RR ($500.000/mes)', desc: 'Definir desde cuándo se factura y cómo se calcula el % de ventas.' },
-          ].map((alert, i) => (
-            <div key={i} className="flex gap-3 p-3 rounded-lg border border-destructive/20 bg-destructive/5">
-              <div className="h-5 w-5 rounded-full bg-destructive/20 flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-destructive text-xs font-bold">!</span>
-              </div>
-              <div>
-                <p className="text-sm font-medium">{alert.title}</p>
-                <p className="text-xs text-muted-foreground mt-1">{alert.desc}</p>
-              </div>
-            </div>
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24" />
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard title={t.dashboard.facturacionMes} value={formatCurrency(data?.facturacion ?? 0)} icon={DollarSign} />
+          <StatCard title={t.dashboard.gastosMes} value={formatCurrency(data?.gastosMes ?? 0)} icon={TrendingUp} iconClassName="bg-destructive/15 [&_svg]:text-destructive" />
+          <StatCard title={t.dashboard.utilidadNeta} value={formatCurrency(data?.utilidad ?? 0)} icon={DollarSign} />
+          <StatCard title={t.dashboard.proyectosActivos} value={String(data?.proyectosActivos ?? 0)} icon={FolderKanban} />
+        </div>
+      )}
 
-      {/* Projection */}
-      <div className="rounded-xl border border-gold/30 bg-gold/5 p-4">
-        <p className="text-sm text-gold/80 font-mono">
-          <span className="font-semibold text-gold">Proyección por cobrar · RR</span> (% ventas Sátiro · Harbin · Plazoleta): <span className="font-semibold text-gold">+$500.000/mes</span> — aún no se factura.
-        </p>
+      {/* Tasks + Events */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="glass-panel rounded-2xl p-5">
+          <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+            <CheckCircle2 className="h-5 w-5 text-primary" />
+            {t.dashboard.proximasTareas}
+          </h2>
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-14" />
+              ))}
+            </div>
+          ) : !data?.tareasHoy.length ? (
+            <p className="text-sm text-muted-foreground text-center py-8">{t.dashboard.sinTareasHoy}</p>
+          ) : (
+            <div className="space-y-2">
+              {data.tareasHoy.map((task) => (
+                <div key={task.id} className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                  <div className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{task.titulo}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {task.cliente ?? task.proyecto}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5">
+          <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+            <Calendar className="h-5 w-5 text-primary" />
+            {t.dashboard.eventosHoy}
+          </h2>
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <Skeleton key={i} className="h-14" />
+              ))}
+            </div>
+          ) : !data?.eventosHoy.length ? (
+            <p className="text-sm text-muted-foreground text-center py-8">{t.dashboard.sinEventosHoy}</p>
+          ) : (
+            <div className="space-y-2">
+              {data.eventosHoy.map((event) => (
+                <div key={event.id} className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                  <div
+                    className="h-10 w-1 rounded-full shrink-0"
+                    style={{ backgroundColor: event.color ?? '#8b5cf6' }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{event.titulo}</p>
+                    <p className="text-xs text-muted-foreground font-mono">
+                      {event.todo_dia
+                        ? locale === 'en' ? 'All day' : 'Todo el día'
+                        : `${formatDateTime(event.fecha_inicio)} — ${formatDateTime(event.fecha_fin)}`}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

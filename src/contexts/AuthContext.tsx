@@ -17,18 +17,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const supabase = createClient()
 
   useEffect(() => {
+    let active = true
+
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
+      if (!active) return
       setUser(user)
       setLoading(false)
     }
     getUser()
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
+      if (active) setUser(session?.user ?? null)
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+    // createClient() returns a stable singleton (browser) — deps intentionally [supabase]
   }, [supabase])
 
   return (

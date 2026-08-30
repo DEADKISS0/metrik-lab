@@ -1,87 +1,362 @@
 'use client'
 
+import { useCallback, useState } from 'react'
 import { useApp } from '@/contexts/AppContext'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAuth } from '@/contexts/AuthContext'
+import { createClient } from '@/lib/supabase/client'
+import { useFetch } from '@/hooks/use-fetch'
+import type { Cliente, ProyectoEstado, ProyectoPrioridad, ProyectoWithCliente } from '@/lib/types'
+import { formatDate } from '@/lib/utils'
+import { PageHeader } from '@/components/shared/page-header'
+import { EmptyState } from '@/components/shared/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Plus, GripVertical } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
+import { FolderKanban, Pencil, Trash2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
-const COLUMNAS = [
-  { id: 'pendiente', label: 'Pendiente', color: 'bg-muted-foreground' },
-  { id: 'en_progreso', label: 'En progreso', color: 'bg-gold' },
-  { id: 'revision', label: 'Revisión', color: 'bg-blue-500' },
-  { id: 'completado', label: 'Completado', color: 'bg-success' },
+const COLUMNAS: { id: ProyectoEstado; labelKey: 'pendiente' | 'enProgreso' | 'revision' | 'completado' }[] = [
+  { id: 'pendiente', labelKey: 'pendiente' },
+  { id: 'en_progreso', labelKey: 'enProgreso' },
+  { id: 'revision', labelKey: 'revision' },
+  { id: 'completado', labelKey: 'completado' },
 ]
 
-const MOCK_PROJECTS = [
-  { id: '1', titulo: 'Campaña Numa Agosto', cliente: 'Numa', estado: 'en_progreso', prioridad: 'alta', fechaFin: '2026-08-30' },
-  { id: '2', titulo: 'Contenido Plazoleta — Sem 3', cliente: 'Plazoleta Jardín', estado: 'pendiente', prioridad: 'media', fechaFin: '2026-08-21' },
-  { id: '3', titulo: 'Pauta Banca — Agosto', cliente: 'Banca', estado: 'en_progreso', prioridad: 'urgente', fechaFin: '2026-08-15' },
-  { id: '4', titulo: 'Edición Candilejas — Lote 2', cliente: 'Candilejas', estado: 'revision', prioridad: 'media', fechaFin: '2026-08-18' },
-  { id: '5', titulo: 'Reporte Mensual Sátiro', cliente: 'Sátiro', estado: 'completado', prioridad: 'baja', fechaFin: '2026-08-10' },
-  { id: '6', titulo: 'Grabación MYT Chía', cliente: 'Mar y Tierra — Chía', estado: 'pendiente', prioridad: 'alta', fechaFin: '2026-08-22' },
-]
+const COLUMN_COLORS: Record<ProyectoEstado, string> = {
+  pendiente: 'bg-muted-foreground',
+  en_progreso: 'bg-primary',
+  revision: 'bg-blue-500',
+  completado: 'bg-success',
+}
 
-const PRIORIDAD_COLORS: Record<string, string> = {
-  baja: 'bg-muted text-muted-foreground',
-  media: 'bg-blue-500/10 text-blue-500',
-  alta: 'bg-gold/10 text-gold',
-  urgente: 'bg-destructive/10 text-destructive',
+const PRIORIDAD_VARIANT: Record<ProyectoPrioridad, 'secondary' | 'default' | 'warning' | 'destructive'> = {
+  baja: 'secondary',
+  media: 'default',
+  alta: 'warning',
+  urgente: 'destructive',
+}
+
+type FormState = {
+  titulo: string
+  descripcion: string
+  cliente_id: string
+  estado: ProyectoEstado
+  prioridad: ProyectoPrioridad
+  fecha_inicio: string
+  fecha_fin: string
+}
+
+const emptyForm: FormState = {
+  titulo: '',
+  descripcion: '',
+  cliente_id: '',
+  estado: 'pendiente',
+  prioridad: 'media',
+  fecha_inicio: '',
+  fecha_fin: '',
 }
 
 export default function ProyectosPage() {
   const { t } = useApp()
+  const { user } = useAuth()
+  const supabase = createClient()
+
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [editing, setEditing] = useState<ProyectoWithCliente | null>(null)
+  const [form, setForm] = useState<FormState>(emptyForm)
+  const [saving, setSaving] = useState(false)
+
+  const fetcher = useCallback(async () => {
+    if (!user?.id) return { proyectos: [] as ProyectoWithCliente[], clientes: [] as Cliente[] }
+
+    const [proyectosRes, clientesRes] = await Promise.all([
+      supabase
+        .from('proyectos')
+        .select('*, clientes(nombre, color)')
+        .eq('owner_id', user.id)
+        .order('updated_at', { ascending: false }),
+      supabase.from('clientes').select('*').eq('owner_id', user.id).order('nombre'),
+    ])
+
+    if (proyectosRes.error) throw new Error(proyectosRes.error.message)
+    if (clientesRes.error) throw new Error(clientesRes.error.message)
+
+    return {
+      proyectos: (proyectosRes.data ?? []) as ProyectoWithCliente[],
+      clientes: clientesRes.data ?? [],
+    }
+  }, [user?.id, supabase])
+
+  const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
+  const proyectos = data?.proyectos ?? []
+  const clientes = data?.clientes ?? []
+
+  const openCreate = () => {
+    setEditing(null)
+    setForm(emptyForm)
+    setDialogOpen(true)
+  }
+
+  const openEdit = (proyecto: ProyectoWithCliente) => {
+    setEditing(proyecto)
+    setForm({
+      titulo: proyecto.titulo,
+      descripcion: proyecto.descripcion ?? '',
+      cliente_id: proyecto.cliente_id ?? '',
+      estado: proyecto.estado,
+      prioridad: proyecto.prioridad,
+      fecha_inicio: proyecto.fecha_inicio ?? '',
+      fecha_fin: proyecto.fecha_fin ?? '',
+    })
+    setDialogOpen(true)
+  }
+
+  const handleSave = async () => {
+    if (!user?.id || !form.titulo.trim()) return
+    if (form.fecha_inicio && form.fecha_fin && form.fecha_fin < form.fecha_inicio) {
+      toast.error(t.proyectos.fechasInvalidas)
+      return
+    }
+    setSaving(true)
+    try {
+      const payload = {
+        titulo: form.titulo.trim(),
+        descripcion: form.descripcion.trim() || null,
+        cliente_id: form.cliente_id || null,
+        estado: form.estado,
+        prioridad: form.prioridad,
+        fecha_inicio: form.fecha_inicio || null,
+        fecha_fin: form.fecha_fin || null,
+      }
+
+      if (editing) {
+        const { error: updateError } = await supabase.from('proyectos').update(payload).eq('id', editing.id)
+        if (updateError) throw updateError
+        toast.success(t.common.exito)
+      } else {
+        const { error: insertError } = await supabase.from('proyectos').insert({ ...payload, owner_id: user.id })
+        if (insertError) throw insertError
+        toast.success(t.common.exito)
+      }
+      setDialogOpen(false)
+      reload()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.common.error)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (proyecto: ProyectoWithCliente) => {
+    if (!window.confirm(t.proyectos.confirmarEliminar)) return
+    const { error: deleteError } = await supabase.from('proyectos').delete().eq('id', proyecto.id)
+    if (deleteError) {
+      toast.error(deleteError.message)
+      return
+    }
+    toast.success(t.common.exito)
+    reload()
+  }
+
+  const handleEstadoChange = async (id: string, estado: ProyectoEstado) => {
+    const { error: updateError } = await supabase.from('proyectos').update({ estado }).eq('id', id)
+    if (updateError) {
+      toast.error(updateError.message)
+      return
+    }
+    reload()
+  }
+
+  const estadoLabel = (estado: ProyectoEstado) => {
+    const map: Record<ProyectoEstado, string> = {
+      pendiente: t.proyectos.pendiente,
+      en_progreso: t.proyectos.enProgreso,
+      revision: t.proyectos.revision,
+      completado: t.proyectos.completado,
+    }
+    return map[estado]
+  }
+
+  const prioridadLabel = (prioridad: ProyectoPrioridad) => {
+    const map: Record<ProyectoPrioridad, string> = {
+      baja: t.proyectos.baja,
+      media: t.proyectos.media,
+      alta: t.proyectos.alta,
+      urgente: t.proyectos.urgente,
+    }
+    return map[prioridad]
+  }
+
+  if (error) {
+    return <div className="glass-panel rounded-2xl p-8 text-center text-destructive">{error}</div>
+  }
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t.proyectos.titulo}</h1>
-          <p className="text-muted-foreground mt-1">{t.proyectos.subtitulo}</p>
-        </div>
-        <Button className="gap-2">
-          <Plus className="h-4 w-4" />
-          {t.proyectos.nuevoProyecto}
-        </Button>
-      </div>
+    <div className="space-y-6 animate-fade-in">
+      <PageHeader
+        title={t.proyectos.titulo}
+        subtitle={t.proyectos.subtitulo}
+        actionLabel={t.proyectos.nuevoProyecto}
+        onAction={openCreate}
+      />
 
-      {/* Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {COLUMNAS.map((col) => {
-          const projects = MOCK_PROJECTS.filter((p) => p.estado === col.id)
-          return (
-            <div key={col.id} className="space-y-3">
-              <div className="flex items-center gap-2 px-1">
-                <div className={`h-2.5 w-2.5 rounded-full ${col.color}`} />
-                <h3 className="text-sm font-semibold">{col.label}</h3>
-                <span className="text-xs text-muted-foreground font-mono">({projects.length})</span>
-              </div>
-              <div className="space-y-2 min-h-[200px] rounded-xl bg-muted/30 p-2">
-                {projects.map((project) => (
-                  <Card key={project.id} className="cursor-grab active:cursor-grabbing hover:shadow-md transition-all duration-200">
-                    <CardContent className="p-3">
-                      <div className="flex items-start gap-2">
-                        <GripVertical className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 opacity-0 group-hover:opacity-100" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{project.titulo}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{project.cliente}</p>
-                          <div className="flex items-center gap-2 mt-2">
-                            <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${PRIORIDAD_COLORS[project.prioridad]}`}>
-                              {t.proyectos[project.prioridad as keyof typeof t.proyectos]}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground font-mono">
-                              {project.fechaFin}
-                            </span>
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-64" />
+          ))}
+        </div>
+      ) : !proyectos.length ? (
+        <EmptyState
+          icon={FolderKanban}
+          title={t.proyectos.sinProyectos}
+          description={t.proyectos.crearPrimerProyecto}
+          actionLabel={t.proyectos.nuevoProyecto}
+          onAction={openCreate}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {COLUMNAS.map((col) => {
+            const columnProjects = proyectos.filter((p) => p.estado === col.id)
+            return (
+              <div key={col.id} className="space-y-3">
+                <div className="flex items-center gap-2 px-1">
+                  <div className={`h-2.5 w-2.5 rounded-full ${COLUMN_COLORS[col.id]}`} />
+                  <h3 className="text-sm font-semibold">{t.proyectos[col.labelKey]}</h3>
+                  <span className="text-xs text-muted-foreground font-mono">({columnProjects.length})</span>
+                </div>
+                <div className="space-y-2 min-h-[200px] rounded-2xl glass-panel p-2">
+                  {columnProjects.length === 0 ? (
+                    <p className="text-xs text-muted-foreground text-center py-8">{t.common.sinResultados}</p>
+                  ) : (
+                    columnProjects.map((proyecto) => (
+                      <div key={proyecto.id} className="glass-panel rounded-xl p-3 group hover:ring-1 hover:ring-primary/30 transition-all">
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium truncate">{proyecto.titulo}</p>
+                            {proyecto.clientes && (
+                              <div className="flex items-center gap-1.5 mt-1">
+                                <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: proyecto.clientes.color }} />
+                                <p className="text-xs text-muted-foreground truncate">{proyecto.clientes.nombre}</p>
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(proyecto)}>
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(proyecto)}>
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
                           </div>
                         </div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <Badge variant={PRIORIDAD_VARIANT[proyecto.prioridad]} className="text-[10px]">
+                            {prioridadLabel(proyecto.prioridad)}
+                          </Badge>
+                          {proyecto.fecha_fin && (
+                            <span className="text-[10px] text-muted-foreground font-mono">{formatDate(proyecto.fecha_fin)}</span>
+                          )}
+                        </div>
+                        <Select value={proyecto.estado} onValueChange={(v) => handleEstadoChange(proyecto.id, v as ProyectoEstado)}>
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {COLUMNAS.map((c) => (
+                              <SelectItem key={c.id} value={c.id}>{estadoLabel(c.id)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                    ))
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? t.proyectos.editarProyecto : t.proyectos.nuevoProyecto}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2 max-h-[60vh] overflow-y-auto">
+            <div className="space-y-2">
+              <Label>{t.proyectos.titulo_label}</Label>
+              <Input value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>{t.proyectos.descripcion}</Label>
+              <Textarea value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} rows={2} />
+            </div>
+            <div className="space-y-2">
+              <Label>{t.proyectos.cliente}</Label>
+              <Select value={form.cliente_id || 'none'} onValueChange={(v) => setForm({ ...form, cliente_id: v === 'none' ? '' : v })}>
+                <SelectTrigger><SelectValue placeholder={t.proyectos.sinCliente} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t.proyectos.sinCliente}</SelectItem>
+                  {clientes.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{t.proyectos.estado}</Label>
+                <Select value={form.estado} onValueChange={(v) => setForm({ ...form, estado: v as ProyectoEstado })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {COLUMNAS.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{t.proyectos[c.labelKey]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>{t.proyectos.prioridad}</Label>
+                <Select value={form.prioridad} onValueChange={(v) => setForm({ ...form, prioridad: v as ProyectoPrioridad })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="baja">{t.proyectos.baja}</SelectItem>
+                    <SelectItem value="media">{t.proyectos.media}</SelectItem>
+                    <SelectItem value="alta">{t.proyectos.alta}</SelectItem>
+                    <SelectItem value="urgente">{t.proyectos.urgente}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          )
-        })}
-      </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>{t.proyectos.fechaInicio}</Label>
+                <Input type="date" value={form.fecha_inicio} onChange={(e) => setForm({ ...form, fecha_inicio: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>{t.proyectos.fechaFin}</Label>
+                <Input type="date" value={form.fecha_fin} onChange={(e) => setForm({ ...form, fecha_fin: e.target.value })} />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t.common.cancelar}</Button>
+            <Button onClick={handleSave} disabled={saving || !form.titulo.trim()}>
+              {saving ? t.common.cargando : editing ? t.common.guardar : t.common.crear}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
