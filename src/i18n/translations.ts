@@ -8,7 +8,7 @@ export interface Translations {
     equipo: string; gastos: string; reportes: string; configuracion: string; cerrarSesion: string
   }
   dashboard: {
-    titulo: string; subtitulo: string; facturacionMes: string; gastosMes: string
+    titulo: string; subtitulo: string; facturacionMes: string; gastosMes: string; cobradoMes: string
     utilidadNeta: string; proyectosActivos: string; resumenHoy: string; tareasPendientes: string
     eventosHoy: string; alertas: string; actividadReciente: string; proximasTareas: string
     sinTareasHoy: string; sinEventosHoy: string
@@ -20,6 +20,7 @@ export interface Translations {
     detalle: string; gastos: string; proyectos: string; historial: string
     confirmarEliminar: string; eliminado: string; creado: string; actualizado: string
     pagoInvalido: string; duplicado: string
+    registrarPago: string; ultimoPago: string; sinPagos: string; pagoRegistrado: string
   }
   proyectos: {
     titulo: string; subtitulo: string; nuevoProyecto: string; editarProyecto: string
@@ -62,7 +63,7 @@ export interface Translations {
     errorNombre: string; errorSinFilas: string; errorParseo: string
   }
   reportes: {
-    titulo: string; subtitulo: string; ingresosVsGastos: string; porCliente: string
+    titulo: string; subtitulo: string; ingresosVsGastos: string; porCliente: string; cobrado: string
     porCategoria: string; tendenciaMensual: string; topGastos: string; resumen: string
     mesActual: string; mesAnterior: string; variacion: string; sinDatos: string
     generarReporte: string; exportarPDF: string; exportarCSV: string
@@ -100,7 +101,7 @@ const es: Translations = {
   },
   dashboard: {
     titulo: 'Vista de hoy', subtitulo: 'Resumen de tu día',
-    facturacionMes: 'Facturación del mes', gastosMes: 'Gastos del mes',
+    facturacionMes: 'Facturación del mes', gastosMes: 'Gastos del mes', cobradoMes: 'Cobrado del mes',
     utilidadNeta: 'Margen operativo', proyectosActivos: 'Proyectos activos',
     resumenHoy: 'Resumen del día', tareasPendientes: 'Tareas pendientes',
     eventosHoy: 'Eventos de hoy', alertas: 'Alertas',
@@ -116,6 +117,7 @@ const es: Translations = {
     detalle: 'Detalle', gastos: 'Gastos', proyectos: 'Proyectos', historial: 'Historial',
     confirmarEliminar: '¿Eliminar este cliente?', eliminado: 'Cliente eliminado',
     pagoInvalido: 'El pago mensual no puede ser negativo', duplicado: 'Ya existe un cliente con ese nombre',
+    registrarPago: 'Registrar pago', ultimoPago: 'Último pago', sinPagos: 'Sin pagos', pagoRegistrado: 'Pago registrado',
     creado: 'Cliente creado', actualizado: 'Cliente actualizado'
   },
   proyectos: {
@@ -181,7 +183,7 @@ const es: Translations = {
   },
   reportes: {
     titulo: 'Reportes', subtitulo: 'Análisis financiero de tu negocio',
-    ingresosVsGastos: 'Ingresos vs Gastos', porCliente: 'Por cliente',
+    ingresosVsGastos: 'Ingresos vs Gastos', porCliente: 'Por cliente', cobrado: 'Cobrado',
     porCategoria: 'Por categoría', tendenciaMensual: 'Tendencia mensual',
     topGastos: 'Top gastos', resumen: 'Resumen',
     mesActual: 'Mes actual', mesAnterior: 'Mes anterior', variacion: 'Variación',
@@ -224,7 +226,7 @@ const en: Translations = {
   },
   dashboard: {
     titulo: 'Today', subtitulo: 'Your day at a glance',
-    facturacionMes: 'Monthly revenue', gastosMes: 'Monthly expenses',
+    facturacionMes: 'Monthly revenue', gastosMes: 'Monthly expenses', cobradoMes: 'Collected this month',
     utilidadNeta: 'Operating margin', proyectosActivos: 'Active projects',
     resumenHoy: "Today's summary", tareasPendientes: 'Pending tasks',
     eventosHoy: "Today's events", alertas: 'Alerts',
@@ -240,6 +242,7 @@ const en: Translations = {
     detalle: 'Details', gastos: 'Expenses', proyectos: 'Projects', historial: 'History',
     confirmarEliminar: 'Delete this client?', eliminado: 'Client deleted',
     pagoInvalido: 'Monthly payment cannot be negative', duplicado: 'A client with that name already exists',
+    registrarPago: 'Record payment', ultimoPago: 'Last payment', sinPagos: 'No payments', pagoRegistrado: 'Payment recorded',
     creado: 'Client created', actualizado: 'Client updated'
   },
   proyectos: {
@@ -305,7 +308,7 @@ const en: Translations = {
   },
   reportes: {
     titulo: 'Reports', subtitulo: 'Financial analysis of your business',
-    ingresosVsGastos: 'Income vs Expenses', porCliente: 'By client',
+    ingresosVsGastos: 'Income vs Expenses', porCliente: 'By client', cobrado: 'Collected',
     porCategoria: 'By category', tendenciaMensual: 'Monthly trend',
     topGastos: 'Top expenses', resumen: 'Summary',
     mesActual: 'Current month', mesAnterior: 'Previous month', variacion: 'Change',

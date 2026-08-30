@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { useFetch } from '@/hooks/use-fetch'
 import type { Cliente } from '@/lib/types'
-import { formatCurrency, getInitials, slugify } from '@/lib/utils'
+import { formatCurrency, formatDate, getInitials, slugify, toLocalDateStr } from '@/lib/utils'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,7 +18,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Users, Pencil, Trash2 } from 'lucide-react'
+import { Users, Pencil, Trash2, DollarSign } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const DEFAULT_COLOR = '#8b5cf6'
@@ -50,17 +50,69 @@ export default function ClientesPage() {
   const [saving, setSaving] = useState(false)
 
   const fetcher = useCallback(async () => {
-    if (!user?.id) return []
-    const { data, error } = await supabase
-      .from('clientes')
-      .select('*')
-      .eq('owner_id', user.id)
-      .order('nombre')
-    if (error) throw new Error(error.message)
-    return data
+    if (!user?.id) return { clientes: [] as Cliente[], pagos: [] as { cliente_id: string; monto: number; fecha: string }[] }
+    const [clientesRes, pagosRes] = await Promise.all([
+      supabase.from('clientes').select('*').eq('owner_id', user.id).order('nombre'),
+      supabase.from('pagos').select('cliente_id, monto, fecha').eq('owner_id', user.id).order('fecha', { ascending: false }),
+    ])
+    if (clientesRes.error) throw new Error(clientesRes.error.message)
+    if (pagosRes.error) throw new Error(pagosRes.error.message)
+    return { clientes: clientesRes.data ?? [], pagos: pagosRes.data ?? [] }
   }, [user?.id, supabase])
 
-  const { data: clientes, loading, error, reload } = useFetch(fetcher, [user?.id])
+  const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
+  const clientes = data?.clientes ?? []
+
+  // Latest payment per client (pagos are ordered by fecha desc)
+  const ultimoPago = useMemo(() => {
+    const map: Record<string, { monto: number; fecha: string }> = {}
+    for (const p of data?.pagos ?? []) {
+      if (!map[p.cliente_id]) map[p.cliente_id] = { monto: p.monto, fecha: p.fecha }
+    }
+    return map
+  }, [data?.pagos])
+
+  // Pago dialog state
+  const [pagoOpen, setPagoOpen] = useState(false)
+  const [pagoCliente, setPagoCliente] = useState<Cliente | null>(null)
+  const [pagoForm, setPagoForm] = useState({ monto: '', fecha: toLocalDateStr(new Date()) })
+  const [pagoSaving, setPagoSaving] = useState(false)
+
+  const openPago = (cliente: Cliente) => {
+    setPagoCliente(cliente)
+    setPagoForm({ monto: '', fecha: toLocalDateStr(new Date()) })
+    setPagoOpen(true)
+  }
+
+  const handlePagoSave = async () => {
+    if (!user?.id || !pagoCliente) return
+    const monto = Number(pagoForm.monto)
+    if (!pagoForm.fecha) {
+      toast.error(t.gastos.fechaRequerida)
+      return
+    }
+    if (!monto || monto <= 0) {
+      toast.error(t.gastos.montoInvalido)
+      return
+    }
+    setPagoSaving(true)
+    try {
+      const { error: insertError } = await supabase.from('pagos').insert({
+        owner_id: user.id,
+        cliente_id: pagoCliente.id,
+        monto,
+        fecha: pagoForm.fecha,
+      })
+      if (insertError) throw insertError
+      toast.success(t.clientes.pagoRegistrado)
+      setPagoOpen(false)
+      reload()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.common.error)
+    } finally {
+      setPagoSaving(false)
+    }
+  }
 
   const openCreate = () => {
     setEditing(null)
@@ -212,6 +264,17 @@ export default function ClientesPage() {
                   </Badge>
                 ))}
               </div>
+              <div className="mt-3 pt-3 border-t border-border/40 flex items-center justify-between gap-2">
+                <p className="text-[11px] text-muted-foreground truncate">
+                  {ultimoPago[cliente.id]
+                    ? `${t.clientes.ultimoPago}: ${formatDate(ultimoPago[cliente.id].fecha)}`
+                    : t.clientes.sinPagos}
+                </p>
+                <Button variant="outline" size="sm" className="h-7 text-[11px] gap-1 shrink-0" onClick={() => openPago(cliente)}>
+                  <DollarSign className="h-3 w-3" />
+                  {t.clientes.registrarPago}
+                </Button>
+              </div>
             </div>
           ))}
         </div>
@@ -251,6 +314,40 @@ export default function ClientesPage() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>{t.common.cancelar}</Button>
             <Button onClick={handleSave} disabled={saving || !form.nombre.trim()}>
               {saving ? t.common.cargando : editing ? t.common.guardar : t.common.crear}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={pagoOpen} onOpenChange={setPagoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t.clientes.registrarPago} — {pagoCliente?.nombre}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>{t.gastos.monto}</Label>
+              <Input
+                type="number"
+                min="0"
+                value={pagoForm.monto}
+                onChange={(e) => setPagoForm({ ...pagoForm, monto: e.target.value })}
+                placeholder="1.500.000"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{t.gastos.fecha}</Label>
+              <Input
+                type="date"
+                value={pagoForm.fecha}
+                onChange={(e) => setPagoForm({ ...pagoForm, fecha: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPagoOpen(false)}>{t.common.cancelar}</Button>
+            <Button onClick={handlePagoSave} disabled={pagoSaving}>
+              {pagoSaving ? t.common.cargando : t.common.guardar}
             </Button>
           </DialogFooter>
         </DialogContent>

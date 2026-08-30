@@ -249,3 +249,28 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 CREATE OR REPLACE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+
+-- 10. Pagos (cobros de clientes — facturado vs cobrado)
+CREATE TABLE IF NOT EXISTS pagos (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  cliente_id UUID NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+  monto NUMERIC(12,2) NOT NULL CHECK (monto > 0),
+  fecha DATE NOT NULL DEFAULT (now() AT TIME ZONE 'America/Bogota')::date,
+  metodo TEXT,
+  notas TEXT,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_pagos_owner ON pagos(owner_id);
+CREATE INDEX IF NOT EXISTS idx_pagos_cliente ON pagos(cliente_id);
+
+ALTER TABLE pagos ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view own pagos" ON pagos FOR SELECT USING (auth.uid() = owner_id);
+CREATE POLICY "Users can insert own pagos" ON pagos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+);
+CREATE POLICY "Users can update own pagos" ON pagos FOR UPDATE USING (auth.uid() = owner_id);
+CREATE POLICY "Users can delete own pagos" ON pagos FOR DELETE USING (auth.uid() = owner_id);

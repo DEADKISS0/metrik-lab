@@ -379,6 +379,39 @@ export interface Database {
         }
         Relationships: []
       }
+      pagos: {
+        Row: {
+          id: string
+          owner_id: string
+          cliente_id: string
+          monto: number
+          fecha: string
+          metodo: string | null
+          notas: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          cliente_id: string
+          monto: number
+          fecha?: string
+          metodo?: string | null
+          notas?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          cliente_id?: string
+          monto?: number
+          fecha?: string
+          metodo?: string | null
+          notas?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {}
     Functions: {}

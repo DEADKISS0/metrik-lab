@@ -328,3 +328,23 @@ CREATE POLICY "Users can update own invitaciones" ON invitaciones FOR UPDATE USI
 DROP POLICY IF EXISTS "Users can delete own invitaciones" ON invitaciones;
 CREATE POLICY "Users can delete own invitaciones" ON invitaciones FOR DELETE USING (auth.uid() = owner_id);
 ```
+
+---
+
+## 14. ✅ Feature — Cobrado vs Facturado (tabla `pagos`)
+
+Cierra el círculo F3 de negocio: ahora se puede responder **"¿cuánto contraté (facturado) vs cuánto cobré (cobrado)?"**
+
+### Qué se agregó
+- **`supabase/schema.sql` + `supabase/apply-fixes.sql`** — tabla `pagos` (owner_id, cliente_id, monto CHECK > 0, fecha default Bogotá, metodo, notas) con RLS por owner y verificación de que el cliente sea del owner. El archivo `apply-fixes.sql` consolida **TODO el SQL pendiente** (default de fecha, RLS gaps y pagos) — pegar una vez en el SQL Editor.
+- **Clientes** (`clientes/page.tsx`) — cada tarjeta muestra **"Último pago: <fecha>"** o "Sin pagos", con botón **"Registrar pago"** (diálogo monto+fecha, validaciones reutilizadas).
+- **Dashboard** (`dashboard/page.tsx`) — nuevo KPI **"Cobrado del mes"** junto a "Facturación del mes": la comparación visual facturado vs cobrado.
+- **Reportes** (`reportes/page.tsx`) — columna **"Cobrado"** (pagos del mes vigente) por cliente + total, incluida en el CSV.
+- i18n es/en para todo lo nuevo.
+
+### Verificación
+- `tsc` 0 errores · `build` OK · sin errores de lint nuevos.
+- Sin la tabla en la BD viva, las 3 páginas degradan con error claro ("Could not find the table 'public.pagos'…"), sin crash — el flujo completo se activa al aplicar el SQL.
+
+### ⚠️ Acción requerida (1 minuto)
+Ejecutar **`supabase/apply-fixes.sql`** en Supabase → SQL Editor. Después, registrar un pago de prueba en Clientes y el KPI del dashboard debe moverse.

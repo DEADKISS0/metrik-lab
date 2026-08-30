@@ -1,0 +1,81 @@
+-- ============================================================
+-- Metrik·Lab — SQL de mantenimiento (aplicar UNA vez en Supabase → SQL Editor)
+-- Generado por la auditoría + fixes (2026-08-30). Idempotente.
+-- ============================================================
+
+-- 1) gastos.fecha: default en hora de Bogotá (antes UTC → cierre de mes mal contado)
+ALTER TABLE gastos ALTER COLUMN fecha SET DEFAULT (now() AT TIME ZONE 'America/Bogota')::date;
+
+-- 2) RLS: tareas UPDATE con WITH CHECK de ownership (evita mover tareas a proyectos ajenos)
+DROP POLICY IF EXISTS "Users can update own tareas" ON tareas;
+CREATE POLICY "Users can update own tareas" ON tareas FOR UPDATE USING (
+  EXISTS (SELECT 1 FROM proyectos WHERE proyectos.id = tareas.proyecto_id AND proyectos.owner_id = auth.uid())
+) WITH CHECK (
+  EXISTS (SELECT 1 FROM proyectos WHERE proyectos.id = tareas.proyecto_id AND proyectos.owner_id = auth.uid())
+);
+
+-- 3) RLS: INSERT de proyectos/gastos/eventos solo con cliente (y colaborador) del mismo owner
+DROP POLICY IF EXISTS "Users can insert own proyectos" ON proyectos;
+CREATE POLICY "Users can insert own proyectos" ON proyectos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND (
+    cliente_id IS NULL
+    OR EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+  )
+);
+
+DROP POLICY IF EXISTS "Users can insert own gastos" ON gastos;
+CREATE POLICY "Users can insert own gastos" ON gastos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND (
+    cliente_id IS NULL
+    OR EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+  )
+  AND (
+    colaborador_id IS NULL
+    OR EXISTS (SELECT 1 FROM colaboradores WHERE colaboradores.id = colaborador_id AND colaboradores.owner_id = auth.uid())
+  )
+);
+
+DROP POLICY IF EXISTS "Users can insert own eventos" ON calendario_eventos;
+CREATE POLICY "Users can insert own eventos" ON calendario_eventos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND (
+    cliente_id IS NULL
+    OR EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+  )
+);
+
+-- 4) RLS: políticas faltantes (notificaciones DELETE, invitaciones UPDATE/DELETE)
+DROP POLICY IF EXISTS "Users can delete own notificaciones" ON notificaciones;
+CREATE POLICY "Users can delete own notificaciones" ON notificaciones FOR DELETE USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own invitaciones" ON invitaciones;
+CREATE POLICY "Users can update own invitaciones" ON invitaciones FOR UPDATE USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can delete own invitaciones" ON invitaciones;
+CREATE POLICY "Users can delete own invitaciones" ON invitaciones FOR DELETE USING (auth.uid() = owner_id);
+
+-- 5) Tabla pagos: cobros de clientes (facturado vs cobrado)
+CREATE TABLE IF NOT EXISTS pagos (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  cliente_id UUID NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+  monto NUMERIC(12,2) NOT NULL CHECK (monto > 0),
+  fecha DATE NOT NULL DEFAULT (now() AT TIME ZONE 'America/Bogota')::date,
+  metodo TEXT,
+  notas TEXT,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_pagos_owner ON pagos(owner_id);
+CREATE INDEX IF NOT EXISTS idx_pagos_cliente ON pagos(cliente_id);
+
+ALTER TABLE pagos ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view own pagos" ON pagos FOR SELECT USING (auth.uid() = owner_id);
+CREATE POLICY "Users can insert own pagos" ON pagos FOR INSERT WITH CHECK (
+  auth.uid() = owner_id
+  AND EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
+);
+CREATE POLICY "Users can update own pagos" ON pagos FOR UPDATE USING (auth.uid() = owner_id);
+CREATE POLICY "Users can delete own pagos" ON pagos FOR DELETE USING (auth.uid() = owner_id);

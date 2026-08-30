@@ -21,6 +21,7 @@ type ClienteReporte = {
   id: string
   nombre: string
   ingresos: number
+  cobrado: number
   costos: number
   neto: number
 }
@@ -51,10 +52,11 @@ function getLast6Months(): { key: string; label: string; start: string; end: str
 }
 
 function exportReportCSV(clientes: ClienteReporte[]) {
-  const headers = ['Cliente', 'Ingresos', 'Costos', 'Neto', 'Margen']
+  const headers = ['Cliente', 'Ingresos', 'Cobrado', 'Costos', 'Neto', 'Margen']
   const rows = clientes.map((c) => [
     `"${c.nombre.replace(/"/g, '""')}"`,
     c.ingresos,
+    c.cobrado,
     c.costos,
     c.neto,
     c.ingresos > 0 ? `${((c.neto / c.ingresos) * 100).toFixed(1)}%` : '0%',
@@ -81,16 +83,28 @@ export default function ReportesPage() {
     const rangeStart = months[0].start
     const rangeEnd = months[months.length - 1].end
 
-    const [clientesRes, gastosRes] = await Promise.all([
+    const [clientesRes, gastosRes, pagosRes] = await Promise.all([
       supabase.from('clientes').select('*').eq('owner_id', user.id).eq('activo', true),
       supabase.from('gastos').select('*').eq('owner_id', user.id).gte('fecha', rangeStart).lte('fecha', rangeEnd),
+      supabase.from('pagos').select('cliente_id, monto, fecha').eq('owner_id', user.id),
     ])
 
     if (clientesRes.error) throw new Error(clientesRes.error.message)
     if (gastosRes.error) throw new Error(gastosRes.error.message)
+    if (pagosRes.error) throw new Error(pagosRes.error.message)
 
     const clientesList = clientesRes.data ?? []
     const gastosList = gastosRes.data ?? []
+    const pagosList = pagosRes.data ?? []
+
+    // Pagos del mes vigente por cliente (cobrado vs facturado)
+    const mesActual = months[months.length - 1]
+    const cobradoPorCliente: Record<string, number> = {}
+    for (const p of pagosList) {
+      if (p.fecha >= mesActual.start && p.fecha <= mesActual.end) {
+        cobradoPorCliente[p.cliente_id] = (cobradoPorCliente[p.cliente_id] ?? 0) + p.monto
+      }
+    }
 
     const facturacionMensual = clientesList.reduce((sum, c) => sum + c.pago_mensual, 0)
 
@@ -120,10 +134,11 @@ export default function ReportesPage() {
           .filter((g: Gasto) => g.cliente_id === c.id)
           .reduce((sum, g) => sum + g.monto, 0)
         const ingresos = c.pago_mensual
-        return { id: c.id, nombre: c.nombre, ingresos, costos, neto: ingresos - costos }
+        const cobrado = cobradoPorCliente[c.id] ?? 0
+        return { id: c.id, nombre: c.nombre, ingresos, cobrado, costos, neto: ingresos - costos }
       }),
       ...(gastosSinCliente > 0
-        ? [{ id: 'sin-cliente', nombre: 'Sin cliente', ingresos: 0, costos: gastosSinCliente, neto: -gastosSinCliente }]
+        ? [{ id: 'sin-cliente', nombre: 'Sin cliente', ingresos: 0, cobrado: 0, costos: gastosSinCliente, neto: -gastosSinCliente }]
         : []),
     ].sort((a, b) => b.neto - a.neto)
 
@@ -135,10 +150,10 @@ export default function ReportesPage() {
   const { data, loading, error } = useFetch(fetcher, [user?.id])
 
   const totals = useMemo(() => {
-    if (!data?.clientes.length) return { ingresos: 0, costos: 0, neto: 0 }
+    if (!data?.clientes.length) return { ingresos: 0, cobrado: 0, costos: 0, neto: 0 }
     return data.clientes.reduce(
-      (acc, c) => ({ ingresos: acc.ingresos + c.ingresos, costos: acc.costos + c.costos, neto: acc.neto + c.neto }),
-      { ingresos: 0, costos: 0, neto: 0 }
+      (acc, c) => ({ ingresos: acc.ingresos + c.ingresos, cobrado: acc.cobrado + c.cobrado, costos: acc.costos + c.costos, neto: acc.neto + c.neto }),
+      { ingresos: 0, cobrado: 0, costos: 0, neto: 0 }
     )
   }, [data?.clientes])
 
@@ -206,6 +221,7 @@ export default function ReportesPage() {
                   <tr className="border-b border-border/50 bg-muted/30">
                     <th className="text-left p-4 text-xs font-medium text-muted-foreground">{t.common.cliente}</th>
                     <th className="text-right p-4 text-xs font-medium text-muted-foreground">Ingresos</th>
+                    <th className="text-right p-4 text-xs font-medium text-muted-foreground">{t.reportes.cobrado}</th>
                     <th className="text-right p-4 text-xs font-medium text-muted-foreground">Costos</th>
                     <th className="text-right p-4 text-xs font-medium text-muted-foreground">Neto</th>
                     <th className="text-right p-4 text-xs font-medium text-muted-foreground">Margen</th>
@@ -216,6 +232,7 @@ export default function ReportesPage() {
                     <tr key={c.id} className="border-b border-border/30 last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="p-4 text-sm font-medium">{c.nombre}</td>
                       <td className="p-4 text-sm font-mono text-right text-success">{formatCurrency(c.ingresos)}</td>
+                      <td className="p-4 text-sm font-mono text-right">{formatCurrency(c.cobrado)}</td>
                       <td className="p-4 text-sm font-mono text-right text-destructive">
                         {c.costos > 0 ? `-${formatCurrency(c.costos)}` : formatCurrency(0)}
                       </td>
@@ -236,6 +253,7 @@ export default function ReportesPage() {
                   <tr className="border-t border-border/50 bg-muted/30 font-semibold">
                     <td className="p-4 text-sm">Total</td>
                     <td className="p-4 text-sm font-mono text-right text-success">{formatCurrency(totals.ingresos)}</td>
+                    <td className="p-4 text-sm font-mono text-right">{formatCurrency(totals.cobrado)}</td>
                     <td className="p-4 text-sm font-mono text-right text-destructive">-{formatCurrency(totals.costos)}</td>
                     <td className="p-4 text-sm font-mono text-right">{formatCurrency(totals.neto)}</td>
                     <td className="p-4 text-right">

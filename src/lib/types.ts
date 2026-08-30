@@ -17,6 +17,8 @@ export type Colaborador = Tables['colaboradores']['Row']
 export type ColaboradorInsert = Tables['colaboradores']['Insert']
 export type CalendarioEvento = Tables['calendario_eventos']['Row']
 export type CalendarioEventoInsert = Tables['calendario_eventos']['Insert']
+export type Pago = Tables['pagos']['Row']
+export type PagoInsert = Tables['pagos']['Insert']
 export type Profile = Tables['profiles']['Row']
 
 export type ProyectoEstado = Proyecto['estado']

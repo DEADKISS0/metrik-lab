@@ -23,6 +23,7 @@ type TareaHoy = {
 
 type DashboardData = {
   facturacion: number
+  cobradoMes: number
   gastosMes: number
   utilidad: number
   proyectosActivos: number
@@ -65,12 +66,12 @@ export default function DashboardPage() {
 
   const fetcher = useCallback(async (): Promise<DashboardData> => {
     if (!user?.id) {
-      return { facturacion: 0, gastosMes: 0, utilidad: 0, proyectosActivos: 0, tareasHoy: [], eventosHoy: [] }
+      return { facturacion: 0, cobradoMes: 0, gastosMes: 0, utilidad: 0, proyectosActivos: 0, tareasHoy: [], eventosHoy: [] }
     }
 
     const { dateStr, start, end, monthStart, monthEnd } = getTodayRange()
 
-    const [clientesRes, gastosRes, proyectosRes, tareasRes, eventosRes] = await Promise.all([
+    const [clientesRes, gastosRes, proyectosRes, tareasRes, eventosRes, pagosRes] = await Promise.all([
       supabase.from('clientes').select('pago_mensual').eq('owner_id', user.id).eq('activo', true),
       supabase.from('gastos').select('monto').eq('owner_id', user.id).gte('fecha', monthStart).lte('fecha', monthEnd),
       supabase.from('proyectos').select('id', { count: 'exact', head: true }).eq('owner_id', user.id).neq('estado', 'completado'),
@@ -87,6 +88,7 @@ export default function DashboardPage() {
         .gte('fecha_inicio', start)
         .lt('fecha_inicio', end)
         .order('fecha_inicio'),
+      supabase.from('pagos').select('monto').eq('owner_id', user.id).gte('fecha', monthStart).lte('fecha', monthEnd),
     ])
 
     if (clientesRes.error) throw new Error(clientesRes.error.message)
@@ -94,8 +96,10 @@ export default function DashboardPage() {
     if (proyectosRes.error) throw new Error(proyectosRes.error.message)
     if (tareasRes.error) throw new Error(tareasRes.error.message)
     if (eventosRes.error) throw new Error(eventosRes.error.message)
+    if (pagosRes.error) throw new Error(pagosRes.error.message)
 
     const facturacion = (clientesRes.data ?? []).reduce((sum, c) => sum + c.pago_mensual, 0)
+    const cobradoMes = (pagosRes.data ?? []).reduce((sum, p) => sum + p.monto, 0)
     const gastosMes = (gastosRes.data ?? []).reduce((sum, g) => sum + g.monto, 0)
 
     const tareasHoy = (tareasRes.data ?? []).map((tarea) => {
@@ -110,6 +114,7 @@ export default function DashboardPage() {
 
     return {
       facturacion,
+      cobradoMes,
       gastosMes,
       utilidad: facturacion - gastosMes,
       proyectosActivos: proyectosRes.count ?? 0,
@@ -160,6 +165,7 @@ export default function DashboardPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard title={t.dashboard.facturacionMes} value={formatCurrency(data?.facturacion ?? 0)} icon={DollarSign} />
+          <StatCard title={t.dashboard.cobradoMes} value={formatCurrency(data?.cobradoMes ?? 0)} icon={CheckCircle2} iconClassName="bg-success/15 [&_svg]:text-success" />
           <StatCard title={t.dashboard.gastosMes} value={formatCurrency(data?.gastosMes ?? 0)} icon={TrendingUp} iconClassName="bg-destructive/15 [&_svg]:text-destructive" />
           <StatCard title={t.dashboard.utilidadNeta} value={formatCurrency(data?.utilidad ?? 0)} icon={DollarSign} />
           <StatCard title={t.dashboard.proyectosActivos} value={String(data?.proyectosActivos ?? 0)} icon={FolderKanban} />
