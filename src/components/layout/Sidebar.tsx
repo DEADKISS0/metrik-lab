@@ -55,8 +55,8 @@ export function Sidebar() {
               className={cn(
                 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
                 isActive
-                  ? 'bg-primary/20 text-primary shadow-sm shadow-primary/10'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  ? 'bg-gradient-to-r from-primary/25 to-primary/8 text-white ring-1 ring-primary/25'
+                  : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
               )}
               title={collapsed ? item.label : undefined}
             >

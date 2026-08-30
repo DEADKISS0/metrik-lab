@@ -139,7 +139,7 @@ export default function DashboardPage() {
     <div className="space-y-8 animate-fade-in">
       {/* Hero banner */}
       <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-violet-600/20 via-fuchsia-600/10 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-primary/5 to-amber-500/5 pointer-events-none" />
         <div className="relative flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-primary/30">
             <Sparkles className="h-6 w-6 text-white" />

@@ -48,7 +48,7 @@ export function Topbar() {
   }
 
   return (
-    <header className="h-16 border-b border-border/50 flex items-center justify-between px-6 shrink-0">
+    <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/55 backdrop-blur-xl flex items-center justify-between px-6 shrink-0">
       <h1 className="text-lg font-semibold hidden sm:block">{pageTitle}</h1>
 
       <div className="flex items-center gap-2 ml-auto">
