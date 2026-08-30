@@ -282,6 +282,7 @@ CREATE TABLE IF NOT EXISTS bug_reports (
   descripcion TEXT NOT NULL,
   url TEXT,
   user_agent TEXT,
+  screenshot TEXT,
   estado TEXT DEFAULT 'nuevo' CHECK (estado IN ('nuevo', 'en_revision', 'resuelto', 'cerrado')),
   created_at TIMESTAMPTZ DEFAULT now()
 );
@@ -294,3 +295,25 @@ CREATE POLICY "Users can view own bug_reports" ON bug_reports FOR SELECT USING (
 CREATE POLICY "Users can insert bug_reports" ON bug_reports FOR INSERT WITH CHECK (auth.uid() = owner_id);
 CREATE POLICY "Users can update own bug_reports" ON bug_reports FOR UPDATE USING (auth.uid() = owner_id);
 CREATE POLICY "Users can delete own bug_reports" ON bug_reports FOR DELETE USING (auth.uid() = owner_id);
+
+-- 12. Tokens de Google Calendar (OAuth)
+CREATE TABLE IF NOT EXISTS google_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  access_token TEXT NOT NULL,
+  refresh_token TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  scope TEXT,
+  calendar_email TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_google_tokens_owner ON google_tokens(owner_id);
+
+ALTER TABLE google_tokens ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view own google_tokens" ON google_tokens FOR SELECT USING (auth.uid() = owner_id);
+CREATE POLICY "Users can insert own google_tokens" ON google_tokens FOR INSERT WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can update own google_tokens" ON google_tokens FOR UPDATE USING (auth.uid() = owner_id);
+CREATE POLICY "Users can delete own google_tokens" ON google_tokens FOR DELETE USING (auth.uid() = owner_id);

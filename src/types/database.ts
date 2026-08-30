@@ -419,6 +419,7 @@ export interface Database {
           descripcion: string
           url: string | null
           user_agent: string | null
+          screenshot: string | null
           estado: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
           created_at: string
         }
@@ -428,6 +429,7 @@ export interface Database {
           descripcion: string
           url?: string | null
           user_agent?: string | null
+          screenshot?: string | null
           estado?: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
           created_at?: string
         }
@@ -437,8 +439,45 @@ export interface Database {
           descripcion?: string
           url?: string | null
           user_agent?: string | null
+          screenshot?: string | null
           estado?: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
           created_at?: string
+        }
+        Relationships: []
+      }
+      google_tokens: {
+        Row: {
+          id: string
+          owner_id: string
+          access_token: string
+          refresh_token: string
+          expires_at: string
+          scope: string | null
+          calendar_email: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          access_token: string
+          refresh_token: string
+          expires_at: string
+          scope?: string | null
+          calendar_email?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          access_token?: string
+          refresh_token?: string
+          expires_at?: string
+          scope?: string | null
+          calendar_email?: string | null
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }

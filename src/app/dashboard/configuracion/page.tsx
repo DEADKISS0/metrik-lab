@@ -275,12 +275,20 @@ const fetcher = useCallback(async () => {
           <div className="divide-y divide-border/40">
             {reports.map((report) => (
               <div key={report.id} className="p-4 flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{report.descripcion}</p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {formatDateTime(report.created_at)}
                     {report.url ? ` · ${report.url}` : ''}
                   </p>
+                  {report.screenshot && (
+                    <img
+                      src={report.screenshot}
+                      alt="Pantallazo del bug"
+                      className="mt-2 rounded-lg border border-border/50 w-40 max-h-24 object-cover object-top bg-black/30 cursor-zoom-in"
+                      onClick={() => window.open(report.screenshot!, '_blank')}
+                    />
+                  )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Select value={report.estado} onValueChange={(v) => handleReportEstado(report, v as BugReport['estado'])}>

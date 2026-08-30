@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
@@ -20,8 +20,10 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon, CheckCircle2, Unplug } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useRouter } from 'next/navigation'
+import type { GoogleToken } from '@/lib/types'
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -62,6 +64,9 @@ export default function CalendarioPage() {
   const [form, setForm] = useState<FormState>(emptyForm())
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const router = useRouter()
+  const [gcToken, setGcToken] = useState<GoogleToken | null>(null)
+  const [gcLoading, setGcLoading] = useState(true)
 
   const monthStart = useMemo(
     () => new Date(viewDate.getFullYear(), viewDate.getMonth(), 1),
@@ -74,6 +79,33 @@ export default function CalendarioPage() {
   )
 
     const uid = user?.id
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('gc') === 'connected') toast.success(t.configuracion.conectado)
+    if (params.get('gc') === 'error') toast.error(t.common.error)
+    const check = async () => {
+      if (!user?.id) { setGcLoading(false); return }
+      const { data, error: tokErr } = await supabase
+        .from('google_tokens')
+        .select('*')
+        .eq('owner_id', user.id)
+        .maybeSingle()
+      if (!tokErr) setGcToken(data as GoogleToken | null)
+      setGcLoading(false)
+    }
+    check()
+  }, [user?.id])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  const connectGoogle = () => router.push('/auth/google-calendar')
+
+  const disconnectGoogle = async () => {
+    if (!user?.id) return
+    const { error: delErr } = await supabase.from('google_tokens').delete().eq('owner_id', user.id)
+    if (delErr) { toast.error(delErr.message); return }
+    setGcToken(null)
+    toast.success(t.calendario.desconectarGoogle)
+  }
 
 const fetcher = useCallback(async () => {
     if (!uid) return { eventos: [] as CalendarioEvento[], eventosHoy: [] as CalendarioEvento[], clientes: [] as Cliente[] }
@@ -224,10 +256,23 @@ const fetcher = useCallback(async () => {
   return (
     <div className="space-y-6 animate-fade-in">
       <PageHeader title={t.calendario.titulo} subtitle={t.calendario.subtitulo}>
-        <Button variant="outline" className="gap-2" disabled>
-          <LinkIcon className="h-4 w-4" />
-          {t.calendario.conectarGoogle}
-        </Button>
+        {gcLoading ? (
+          <Button variant="outline" className="gap-2" disabled>
+            <LinkIcon className="h-4 w-4 animate-pulse" />
+            …
+          </Button>
+        ) : gcToken ? (
+          <Button variant="outline" className="gap-2 text-success border-success/30" onClick={disconnectGoogle}>
+            <CheckCircle2 className="h-4 w-4" />
+            {t.calendario.desconectarGoogle}
+            {gcToken.calendar_email ? <span className="text-xs text-muted-foreground">({gcToken.calendar_email})</span> : null}
+          </Button>
+        ) : (
+          <Button variant="outline" className="gap-2" onClick={connectGoogle}>
+            <LinkIcon className="h-4 w-4" />
+            {t.calendario.conectarGoogle}
+          </Button>
+        )}
         <Button className="gap-2" onClick={() => openCreate()}>
           {t.calendario.nuevoEvento}
         </Button>
