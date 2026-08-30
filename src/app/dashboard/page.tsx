@@ -8,7 +8,6 @@ import { useFetch } from '@/hooks/use-fetch'
 import type { CalendarioEvento } from '@/lib/types'
 import { formatCurrency, formatDateTime, toLocalDateStr } from '@/lib/utils'
 import { StatCard } from '@/components/shared/stat-card'
-import { EmptyState } from '@/components/shared/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   DollarSign, TrendingUp, FolderKanban, CheckCircle2, Calendar, Sparkles,
@@ -231,7 +230,7 @@ const fetcher = useCallback(async (): Promise<DashboardData> => {
                     <p className="text-sm font-medium truncate">{event.titulo}</p>
                     <p className="text-xs text-muted-foreground font-mono">
                       {event.todo_dia
-                        ? locale === 'en' ? 'All day' : 'Todo el día'
+                        ? t.calendario.todoDia
                         : `${formatDateTime(event.fecha_inicio)} — ${formatDateTime(event.fecha_fin)}`}
                     </p>
                   </div>

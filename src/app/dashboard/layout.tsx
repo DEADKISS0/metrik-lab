@@ -3,7 +3,10 @@
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { BugReportButton } from '@/components/shared/bug-report-button'
+import { HelpButton } from '@/components/shared/help-button'
+import { OnboardingTour } from '@/components/shared/OnboardingTour'
 import { SidebarProvider, useSidebar } from '@/contexts/SidebarContext'
+import { TourProvider } from '@/contexts/TourContext'
 
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const { width } = useSidebar()
@@ -15,7 +18,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         <Topbar />
         <main className="p-6 max-w-[1600px] mx-auto">{children}</main>
       </div>
+      <HelpButton />
       <BugReportButton />
+      <OnboardingTour />
     </div>
   )
 }
@@ -23,7 +28,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
-      <DashboardShell>{children}</DashboardShell>
+      <TourProvider>
+        <DashboardShell>{children}</DashboardShell>
+      </TourProvider>
     </SidebarProvider>
   )
 }

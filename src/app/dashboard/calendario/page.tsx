@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon, CheckCircle2, Unplug } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon, CheckCircle2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
 import type { GoogleToken } from '@/lib/types'

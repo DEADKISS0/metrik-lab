@@ -77,12 +77,21 @@ export interface Translations {
     conectar: string; desconectar: string; conectado: string; noConectado: string
     notificacionesPopup: string; notificacionesEmail: string; notificacionesAmbas: string
     sinNotificaciones: string; modoClaro: string; modoOscuro: string; modoNegro: string
+    temaSistema: string; temaOscuroDesc: string; temaClaroDesc: string; temaSistemaDesc: string
     español: string; inglés: string; guardado: string
   }
   bugs: {
     reportar: string; reportado: string; descripcion: string; placeholder: string
     enviar: string; sinReportes: string; estadoNuevo: string; estadoRevision: string
     estadoResuelto: string; estadoCerrado: string; actualizado: string
+  }
+  tour: {
+    bienvenido: string; introDesc: string; comenzar: string; saltar: string
+    siguiente: string; anterior: string; terminar: string; cerrar: string
+    ayuda: string; ayudaLabel: string; noMostrar: string; reintentar: string
+    pasos: {
+      title: string; desc: string
+    }[]
   }
   common: {
     guardar: string; cancelar: string; eliminar: string; editar: string; crear: string
@@ -207,8 +216,9 @@ const es: Translations = {
     idioma: 'Idioma', calendario: 'Calendario', googleCalendar: 'Google Calendar',
     conectar: 'Conectar', desconectar: 'Desconectar', conectado: 'Conectado', noConectado: 'No conectado',
     notificacionesPopup: 'En la página', notificacionesEmail: 'Por correo',
-    notificacionesAmbas: 'Ambas', sinNotificaciones: 'Sin notificaciones',
+    notificacionesAmbas: 'Ambas',     sinNotificaciones: 'Sin notificaciones',
     modoClaro: 'Claro', modoOscuro: 'Oscuro', modoNegro: 'Negro',
+    temaSistema: 'Sistema', temaOscuroDesc: 'Studio Noir para la noche', temaClaroDesc: 'Papel brillante y limpio', temaSistemaDesc: 'Sigue la configuración de tu dispositivo',
     español: 'Español', inglés: 'English', guardado: 'Guardado'
   },
   bugs: {
@@ -217,6 +227,30 @@ const es: Translations = {
     enviar: 'Enviar reporte', sinReportes: 'No hay reportes de bugs',
     estadoNuevo: 'Nuevo', estadoRevision: 'En revisión', estadoResuelto: 'Resuelto', estadoCerrado: 'Cerrado',
     actualizado: 'Reporte actualizado'
+  },
+  tour: {
+    bienvenido: '¡Bienvenido a Metrik·Lab!',
+    introDesc: 'Te damos un recorrido rápido por tu panel para que saques el máximo provecho. Es solo un momento, y puedes volver a abrirlo cuando quieras desde el botón de ayuda.',
+    comenzar: 'Comenzar recorrido',
+    saltar: 'No, gracias',
+    siguiente: 'Siguiente',
+    anterior: 'Atrás',
+    terminar: '¡Entendido!',
+    cerrar: 'Cerrar',
+    ayuda: 'Ayuda',
+    ayudaLabel: 'Abrir guía de Metrik·Lab',
+    noMostrar: 'No volver a mostrar',
+    reintentar: 'Ya vi esto',
+    pasos: [
+      { title: 'Dashboard', desc: 'Vista del día: tus KPIs, la facturación y el cobrado del mes, tus tareas pendientes y los eventos de hoy de un vistazo.' },
+      { title: 'Clientes', desc: 'Tu cartera: retención mensual, servicios y el último pago de cada cliente. Registra cobros desde aquí.' },
+      { title: 'Proyectos', desc: 'Organiza tu trabajo en un tablero: estados (pendiente, en progreso, completado), prioridades y tareas.' },
+      { title: 'Equipo', desc: 'Tus colaboradores, sus tarifas e invitaciones. Centraliza quién hace qué y cuánto cobra.' },
+      { title: 'Calendario', desc: 'Agenda eventos, recuerdos y reuniones. Conéctalo con Google Calendar para tenerlo todo en un solo lugar.' },
+      { title: 'Gastos', desc: 'Registra cada gasto por categoría (producción, pauta, herramientas) para que el margen sea real.' },
+      { title: 'Reportes', desc: 'Ingresos vs gastos, cobrado, top de gastos y tendencia mensual. Decide con datos, no con intuición.' },
+      { title: 'Importar', desc: '¿Ya tienes clientes en un CSV? Cárgalos en masa con una sola acción.' }
+    ]
   },
   common: {
     guardar: 'Guardar', cancelar: 'Cancelar', eliminar: 'Eliminar', editar: 'Editar',
@@ -342,8 +376,9 @@ const en: Translations = {
     idioma: 'Language', calendario: 'Calendar', googleCalendar: 'Google Calendar',
     conectar: 'Connect', desconectar: 'Disconnect', conectado: 'Connected', noConectado: 'Not connected',
     notificacionesPopup: 'In-app', notificacionesEmail: 'Email',
-    notificacionesAmbas: 'Both', sinNotificaciones: 'No notifications',
+    notificacionesAmbas: 'Both',     sinNotificaciones: 'No notifications',
     modoClaro: 'Light', modoOscuro: 'Dark', modoNegro: 'Black',
+    temaSistema: 'System', temaOscuroDesc: 'Studio Noir for the night', temaClaroDesc: 'Bright, crisp paper', temaSistemaDesc: 'Follows your device setting',
     español: 'Español', inglés: 'English', guardado: 'Saved'
   },
   bugs: {
@@ -352,6 +387,30 @@ const en: Translations = {
     enviar: 'Send report', sinReportes: 'No bug reports',
     estadoNuevo: 'New', estadoRevision: 'In review', estadoResuelto: 'Resolved', estadoCerrado: 'Closed',
     actualizado: 'Report updated'
+  },
+  tour: {
+    bienvenido: 'Welcome to Metrik·Lab!',
+    introDesc: 'Take a quick tour of your dashboard to get the most out of it. It only takes a moment, and you can reopen it anytime from the help button.',
+    comenzar: 'Start tour',
+    saltar: 'No, thanks',
+    siguiente: 'Next',
+    anterior: 'Back',
+    terminar: 'Got it!',
+    cerrar: 'Close',
+    ayuda: 'Help',
+    ayudaLabel: 'Open Metrik·Lab guide',
+    noMostrar: "Don't show again",
+    reintentar: 'Already seen this',
+    pasos: [
+      { title: 'Dashboard', desc: 'Your day at a glance: KPIs, monthly invoicing and collections, pending tasks and today\'s events in a single view.' },
+      { title: 'Clients', desc: 'Your portfolio: monthly retainer, services and each client\'s last payment. Record collections right from here.' },
+      { title: 'Projects', desc: 'Organize your work on a board: statuses (pending, in progress, completed), priorities and tasks.' },
+      { title: 'Team', desc: 'Your collaborators, their rates and invitations. Centralize who does what and what they charge.' },
+      { title: 'Calendar', desc: 'Schedule events, reminders and meetings. Connect Google Calendar to have everything in one place.' },
+      { title: 'Expenses', desc: 'Record every expense by category (production, ads, tools) so your margin is real.' },
+      { title: 'Reports', desc: 'Income vs expenses, collections, top expenses and monthly trend. Decide with data, not intuition.' },
+      { title: 'Import', desc: 'Already have clients in a CSV? Bulk-load them with a single action.' }
+    ]
   },
   common: {
     guardar: 'Save', cancelar: 'Cancel', eliminar: 'Delete', editar: 'Edit',

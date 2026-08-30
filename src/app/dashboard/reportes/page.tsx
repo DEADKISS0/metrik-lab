@@ -15,7 +15,6 @@ import { BarChart3, Download } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
-import toast from 'react-hot-toast'
 
 type ClienteReporte = {
   id: string

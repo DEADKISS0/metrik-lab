@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { toPng } from 'html-to-image'
+import Image from 'next/image'
 import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
@@ -168,9 +169,12 @@ export function BugReportButton() {
                     )}
                   </div>
                   {shotPreview && (
-                    <img
+                    <Image
                       src={shotPreview}
                       alt="Pantallazo del bug"
+                      width={512}
+                      height={288}
+                      unoptimized
                       className="rounded-lg border border-border/50 w-full max-h-48 object-cover object-top bg-black/30"
                     />
                   )}

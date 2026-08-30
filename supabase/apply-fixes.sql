@@ -72,12 +72,16 @@ CREATE INDEX IF NOT EXISTS idx_pagos_cliente ON pagos(cliente_id);
 
 ALTER TABLE pagos ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own pagos" ON pagos;
 CREATE POLICY "Users can view own pagos" ON pagos FOR SELECT USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can insert own pagos" ON pagos;
 CREATE POLICY "Users can insert own pagos" ON pagos FOR INSERT WITH CHECK (
   auth.uid() = owner_id
   AND EXISTS (SELECT 1 FROM clientes WHERE clientes.id = cliente_id AND clientes.owner_id = auth.uid())
 );
+DROP POLICY IF EXISTS "Users can update own pagos" ON pagos;
 CREATE POLICY "Users can update own pagos" ON pagos FOR UPDATE USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can delete own pagos" ON pagos;
 CREATE POLICY "Users can delete own pagos" ON pagos FOR DELETE USING (auth.uid() = owner_id);
 
 -- 6) Tabla bug_reports (botón de reportar bugs en la app)
@@ -96,9 +100,13 @@ CREATE INDEX IF NOT EXISTS idx_bug_reports_owner ON bug_reports(owner_id);
 
 ALTER TABLE bug_reports ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own bug_reports" ON bug_reports;
 CREATE POLICY "Users can view own bug_reports" ON bug_reports FOR SELECT USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can insert bug_reports" ON bug_reports;
 CREATE POLICY "Users can insert bug_reports" ON bug_reports FOR INSERT WITH CHECK (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can update own bug_reports" ON bug_reports;
 CREATE POLICY "Users can update own bug_reports" ON bug_reports FOR UPDATE USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can delete own bug_reports" ON bug_reports;
 CREATE POLICY "Users can delete own bug_reports" ON bug_reports FOR DELETE USING (auth.uid() = owner_id);
 
 -- 7) Tabla google_tokens (OAuth de Google Calendar)
@@ -118,9 +126,13 @@ CREATE INDEX IF NOT EXISTS idx_google_tokens_owner ON google_tokens(owner_id);
 
 ALTER TABLE google_tokens ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own google_tokens" ON google_tokens;
 CREATE POLICY "Users can view own google_tokens" ON google_tokens FOR SELECT USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can insert own google_tokens" ON google_tokens;
 CREATE POLICY "Users can insert own google_tokens" ON google_tokens FOR INSERT WITH CHECK (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can update own google_tokens" ON google_tokens;
 CREATE POLICY "Users can update own google_tokens" ON google_tokens FOR UPDATE USING (auth.uid() = owner_id);
+DROP POLICY IF EXISTS "Users can delete own google_tokens" ON google_tokens;
 CREATE POLICY "Users can delete own google_tokens" ON google_tokens FOR DELETE USING (auth.uid() = owner_id);
 
 -- IMPORTANTE: si la tabla bug_reports YA existía de un run anterior, agregar la columna:

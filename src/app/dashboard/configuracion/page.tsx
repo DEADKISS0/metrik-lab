@@ -1,6 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Image from 'next/image'
+import { useRouter } from 'next/navigation'
+import { useTheme } from 'next-themes'
 import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
@@ -15,7 +18,7 @@ import { formatDateTime } from '@/lib/utils'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Globe, Bell, Link as LinkIcon, Check, User, Bug, Trash2 } from 'lucide-react'
+import { Globe, Bell, Link as LinkIcon, Check, User, Bug, Trash2, Sun, Moon, Monitor } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 type NotificationPref = Profile['notification_pref']
@@ -25,6 +28,8 @@ export default function ConfiguracionPage() {
   const { t, setLocale } = useApp()
   const { user } = useAuth()
   const supabase = createClient()
+  const { theme, setTheme } = useTheme()
+  const router = useRouter()
 
   const [fullName, setFullName] = useState('')
   const [notificationPref, setNotificationPref] = useState<NotificationPref>('popup')
@@ -59,6 +64,29 @@ const fetcher = useCallback(async () => {
   }, [uid, supabase])
 
   const { data: reports, loading: reportsLoading, reload: reloadReports } = useFetch(reportsFetcher, [user?.id])
+
+  // ---- Google Calendar connection state ----
+  const googleFetcher = useCallback(async () => {
+    if (!uid) return null
+    const { data } = await supabase
+      .from('google_tokens')
+      .select('calendar_email, updated_at')
+      .eq('owner_id', uid)
+      .maybeSingle()
+    return data
+  }, [uid, supabase])
+
+  const { data: googleConn, reload: reloadGoogle } = useFetch(googleFetcher, [user?.id])
+
+  const connectGoogle = () => router.push('/auth/google-calendar')
+
+  const disconnectGoogle = async () => {
+    if (!user?.id) return
+    const { error: delErr } = await supabase.from('google_tokens').delete().eq('owner_id', user.id)
+    if (delErr) { toast.error(delErr.message); return }
+    toast.success(t.configuracion.desconectar)
+    reloadGoogle()
+  }
 
   const handleReportEstado = async (report: BugReport, estado: BugReport['estado']) => {
     const { error: updateError } = await supabase.from('bug_reports').update({ estado }).eq('id', report.id)
@@ -232,20 +260,61 @@ const fetcher = useCallback(async () => {
             </div>
           </div>
 
-          {/* Google Calendar placeholder */}
+          {/* Theme */}
+          <div className="glass-panel rounded-2xl p-5">
+            <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+              <span className="text-primary"><Sun className="h-5 w-5" /></span>
+              {t.configuracion.temas}
+            </h2>
+            <div className="space-y-3">
+              {([
+                { value: 'dark', label: t.configuracion.modoOscuro, desc: t.configuracion.temaOscuroDesc, icon: Moon },
+                { value: 'light', label: t.configuracion.modoClaro, desc: t.configuracion.temaClaroDesc, icon: Sun },
+                { value: 'system', label: t.configuracion.temaSistema, desc: t.configuracion.temaSistemaDesc, icon: Monitor },
+              ] as const).map(({ value, label, desc, icon: Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setTheme(value)}
+                  className={`flex items-center gap-3 w-full p-3 rounded-xl border transition-all cursor-pointer ${
+                    theme === value
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 hover:border-primary/50 hover:bg-muted/30'
+                  }`}
+                >
+                  <Icon className="h-5 w-5 shrink-0 text-primary" />
+                  <div className="text-left flex-1">
+                    <p className="text-sm font-medium">{label}</p>
+                    <p className="text-xs text-muted-foreground">{desc}</p>
+                  </div>
+                  {theme === value && <Check className="h-4 w-4 text-primary" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Google Calendar */}
           <div className="glass-panel rounded-2xl p-5">
             <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
               <LinkIcon className="h-5 w-5 text-primary" />
               {t.configuracion.googleCalendar}
             </h2>
             <div className="flex items-center justify-between p-4 rounded-xl border border-border/50 bg-muted/20">
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-medium">Google Calendar</p>
-                <p className="text-xs text-muted-foreground">{t.configuracion.noConectado}</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {googleConn?.calendar_email ?? t.configuracion.noConectado}
+                </p>
               </div>
-              <Button variant="outline" size="sm" disabled>
-                {t.configuracion.conectar}
-              </Button>
+              {googleConn ? (
+                <Button variant="outline" size="sm" onClick={disconnectGoogle}>
+                  {t.configuracion.desconectar}
+                </Button>
+              ) : (
+                <Button size="sm" onClick={connectGoogle}>
+                  {t.configuracion.conectar}
+                </Button>
+              )}
             </div>
             <p className="text-xs text-muted-foreground mt-3">
               {t.calendario.conectarDescripcion}
@@ -282,9 +351,12 @@ const fetcher = useCallback(async () => {
                     {report.url ? ` · ${report.url}` : ''}
                   </p>
                   {report.screenshot && (
-                    <img
+                    <Image
                       src={report.screenshot}
                       alt="Pantallazo del bug"
+                      width={160}
+                      height={96}
+                      unoptimized
                       className="mt-2 rounded-lg border border-border/50 w-40 max-h-24 object-cover object-top bg-black/30 cursor-zoom-in"
                       onClick={() => window.open(report.screenshot!, '_blank')}
                     />
