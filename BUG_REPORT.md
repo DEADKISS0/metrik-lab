@@ -348,3 +348,22 @@ Cierra el círculo F3 de negocio: ahora se puede responder **"¿cuánto contrat�
 
 ### ⚠️ Acción requerida (1 minuto)
 Ejecutar **`supabase/apply-fixes.sql`** en Supabase → SQL Editor. Después, registrar un pago de prueba en Clientes y el KPI del dashboard debe moverse.
+
+---
+
+## 15. ✅ Feature — Invitaciones de colaborador (A8, F4 colaboración)
+
+### Qué se agregó
+- **Equipo** (`equipo/page.tsx`): botón **"Invitar colaborador"** → diálogo (email + rol) → crea registro en `invitaciones` (token y expiración automáticas de la BD, 7 días) → toast "Invitación enviada".
+- Sección **"Invitaciones pendientes"**: lista email · rol · "Expira: fecha" (o "Expirada"), con botón **Cancelar invitación** (delete).
+- Validación de email con mensaje i18n; i18n es/en completo.
+
+### Verificado en navegador
+| Check | Resultado |
+|---|---|
+| Email inválido | ✅ toast "Ingresa un email válido" |
+| Invitación válida | ✅ toast "Invitación enviada" + aparece en la lista con fecha de expiración |
+| Cancelar invitación | ⚠️ bloqueado por RLS — la política DELETE de `invitaciones` **aún no está en la BD viva** (viene en `apply-fixes.sql`) |
+
+### Nota
+El flujo de *aceptación* (el invitado crea cuenta y accede al panel) requiere diseño de producto (qué ve un colaborador, permisos) — infraestructura lista en la tabla `invitaciones` (token único + expiración).

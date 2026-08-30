@@ -45,6 +45,8 @@ export interface Translations {
     nombre: string; rol: string; tarifa: string; tipoTarifa: string; email: string
     notas: string; porVideo: string; porSesion: string; fijo: string
     invitar: string; invitacionEnviada: string; sinColaboradores: string
+    invitacionesPendientes: string; sinInvitaciones: string; expira: string; expirada: string
+    cancelarInvitacion: string; emailInvalido: string
     crearPrimerColaborador: string; confirmarEliminar: string
   }
   gastos: {
@@ -152,6 +154,8 @@ const es: Translations = {
     nombre: 'Nombre', rol: 'Rol', tarifa: 'Tarifa', tipoTarifa: 'Tipo de tarifa',
     email: 'Email', notas: 'Notas', porVideo: 'Por video', porSesion: 'Por sesión', fijo: 'Fijo',
     invitar: 'Invitar colaborador', invitacionEnviada: 'Invitación enviada',
+    invitacionesPendientes: 'Invitaciones pendientes', sinInvitaciones: 'No hay invitaciones pendientes',
+    expira: 'Expira', expirada: 'Expirada', cancelarInvitacion: 'Cancelar invitación', emailInvalido: 'Ingresa un email válido',
     sinColaboradores: 'Aún no tienes colaboradores',
     crearPrimerColaborador: 'Agrega tu primer colaborador',
     confirmarEliminar: '¿Eliminar este colaborador?'
@@ -277,6 +281,8 @@ const en: Translations = {
     nombre: 'Name', rol: 'Role', tarifa: 'Rate', tipoTarifa: 'Rate type',
     email: 'Email', notas: 'Notes', porVideo: 'Per video', porSesion: 'Per session', fijo: 'Fixed',
     invitar: 'Invite collaborator', invitacionEnviada: 'Invitation sent',
+    invitacionesPendientes: 'Pending invitations', sinInvitaciones: 'No pending invitations',
+    expira: 'Expires', expirada: 'Expired', cancelarInvitacion: 'Cancel invitation', emailInvalido: 'Enter a valid email',
     sinColaboradores: 'No collaborators yet',
     crearPrimerColaborador: 'Add your first collaborator',
     confirmarEliminar: 'Delete this collaborator?'

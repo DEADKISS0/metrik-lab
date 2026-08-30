@@ -5,8 +5,8 @@ import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { useFetch } from '@/hooks/use-fetch'
-import type { Colaborador } from '@/lib/types'
-import { formatCurrency, getInitials } from '@/lib/utils'
+import type { Colaborador, Invitacion } from '@/lib/types'
+import { formatCurrency, formatDate, getInitials } from '@/lib/utils'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { UserCog, Pencil, Trash2 } from 'lucide-react'
+import { UserCog, Pencil, Trash2, Mail, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 type FormState = {
@@ -52,17 +52,63 @@ export default function EquipoPage() {
   const [saving, setSaving] = useState(false)
 
   const fetcher = useCallback(async () => {
-    if (!user?.id) return []
-    const { data, error } = await supabase
-      .from('colaboradores')
-      .select('*')
-      .eq('owner_id', user.id)
-      .order('nombre')
-    if (error) throw new Error(error.message)
-    return data
+    if (!user?.id) return { colaboradores: [] as Colaborador[], invitaciones: [] as Invitacion[] }
+    const [colsRes, invsRes] = await Promise.all([
+      supabase.from('colaboradores').select('*').eq('owner_id', user.id).order('nombre'),
+      supabase.from('invitaciones').select('*').eq('owner_id', user.id).eq('aceptada', false).order('created_at', { ascending: false }),
+    ])
+    if (colsRes.error) throw new Error(colsRes.error.message)
+    if (invsRes.error) throw new Error(invsRes.error.message)
+    return { colaboradores: colsRes.data ?? [], invitaciones: invsRes.data ?? [] }
   }, [user?.id, supabase])
 
-  const { data: colaboradores, loading, error, reload } = useFetch(fetcher, [user?.id])
+  const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
+  const colaboradores = data?.colaboradores ?? []
+  const invitaciones = data?.invitaciones ?? []
+
+  // Invitación state
+  const [invOpen, setInvOpen] = useState(false)
+  const [invForm, setInvForm] = useState({ email: '', rol: 'colaborador' })
+  const [invSaving, setInvSaving] = useState(false)
+
+  const openInvite = () => {
+    setInvForm({ email: '', rol: 'colaborador' })
+    setInvOpen(true)
+  }
+
+  const handleInviteSave = async () => {
+    if (!user?.id) return
+    const email = invForm.email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error(t.equipo.emailInvalido)
+      return
+    }
+    setInvSaving(true)
+    try {
+      const { error: insertError } = await supabase.from('invitaciones').insert({
+        owner_id: user.id,
+        email,
+        rol: invForm.rol.trim() || 'colaborador',
+      })
+      if (insertError) throw insertError
+      toast.success(t.equipo.invitacionEnviada)
+      setInvOpen(false)
+      reload()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.common.error)
+    } finally {
+      setInvSaving(false)
+    }
+  }
+
+  const handleInviteCancel = async (inv: Invitacion) => {
+    const { error: deleteError } = await supabase.from('invitaciones').delete().eq('id', inv.id)
+    if (deleteError) {
+      toast.error(deleteError.message)
+      return
+    }
+    reload()
+  }
 
   const openCreate = () => {
     setEditing(null)
@@ -141,7 +187,12 @@ export default function EquipoPage() {
         subtitle={t.equipo.subtitulo}
         actionLabel={t.equipo.nuevoColaborador}
         onAction={openCreate}
-      />
+      >
+        <Button variant="outline" className="gap-2" onClick={openInvite}>
+          <Mail className="h-4 w-4" />
+          {t.equipo.invitar}
+        </Button>
+      </PageHeader>
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -192,6 +243,42 @@ export default function EquipoPage() {
         </div>
       )}
 
+      {invitaciones.length > 0 && (
+        <div className="glass-panel rounded-2xl overflow-hidden">
+          <div className="p-5 border-b border-border/50 flex items-center gap-2">
+            <Mail className="h-4 w-4 text-primary" />
+            <h2 className="text-lg font-semibold">{t.equipo.invitacionesPendientes}</h2>
+            <span className="text-xs text-muted-foreground ml-auto">{invitaciones.length}</span>
+          </div>
+          <div className="divide-y divide-border/40">
+            {invitaciones.map((inv) => {
+              const expirada = new Date(inv.expires_at) < new Date()
+              return (
+                <div key={inv.id} className="flex items-center justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{inv.email}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {inv.rol}
+                      {' · '}
+                      {expirada ? t.equipo.expirada : `${t.equipo.expira}: ${formatDate(inv.expires_at)}`}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive shrink-0"
+                    title={t.equipo.cancelarInvitacion}
+                    onClick={() => handleInviteCancel(inv)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -237,6 +324,39 @@ export default function EquipoPage() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>{t.common.cancelar}</Button>
             <Button onClick={handleSave} disabled={saving || !form.nombre.trim()}>
               {saving ? t.common.cargando : editing ? t.common.guardar : t.common.crear}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={invOpen} onOpenChange={setInvOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t.equipo.invitar}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>{t.equipo.email}</Label>
+              <Input
+                type="email"
+                value={invForm.email}
+                onChange={(e) => setInvForm({ ...invForm, email: e.target.value })}
+                placeholder="colaborador@estudio.com"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{t.equipo.rol}</Label>
+              <Input
+                value={invForm.rol}
+                onChange={(e) => setInvForm({ ...invForm, rol: e.target.value })}
+                placeholder="Editor, Productor, Community…"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInvOpen(false)}>{t.common.cancelar}</Button>
+            <Button onClick={handleInviteSave} disabled={invSaving}>
+              {invSaving ? t.common.cargando : t.equipo.invitar}
             </Button>
           </DialogFooter>
         </DialogContent>
