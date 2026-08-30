@@ -18,7 +18,8 @@ export function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
     } finally {
       setLoading(false)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // deps is intentionally dynamic (caller-provided); compiler wants a literal
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   }, deps)
 
   useEffect(() => {

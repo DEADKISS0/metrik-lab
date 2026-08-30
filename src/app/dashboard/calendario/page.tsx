@@ -73,8 +73,10 @@ export default function CalendarioPage() {
     [viewDate]
   )
 
-  const fetcher = useCallback(async () => {
-    if (!user?.id) return { eventos: [] as CalendarioEvento[], eventosHoy: [] as CalendarioEvento[], clientes: [] as Cliente[] }
+    const uid = user?.id
+
+const fetcher = useCallback(async () => {
+    if (!uid) return { eventos: [] as CalendarioEvento[], eventosHoy: [] as CalendarioEvento[], clientes: [] as Cliente[] }
 
     const now = new Date()
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
@@ -84,18 +86,18 @@ export default function CalendarioPage() {
       supabase
         .from('calendario_eventos')
         .select('*')
-        .eq('owner_id', user.id)
+        .eq('owner_id', uid)
         .gte('fecha_inicio', monthStart.toISOString())
         .lt('fecha_inicio', monthEnd.toISOString())
         .order('fecha_inicio'),
       supabase
         .from('calendario_eventos')
         .select('*')
-        .eq('owner_id', user.id)
+        .eq('owner_id', uid)
         .gte('fecha_inicio', todayStart)
         .lt('fecha_inicio', todayEnd)
         .order('fecha_inicio'),
-      supabase.from('clientes').select('*').eq('owner_id', user.id).order('nombre'),
+      supabase.from('clientes').select('*').eq('owner_id', uid).order('nombre'),
     ])
 
     if (eventosRes.error) throw new Error(eventosRes.error.message)
@@ -103,7 +105,7 @@ export default function CalendarioPage() {
     if (clientesRes.error) throw new Error(clientesRes.error.message)
 
     return { eventos: eventosRes.data ?? [], eventosHoy: hoyRes.data ?? [], clientes: clientesRes.data ?? [] }
-  }, [user?.id, supabase, monthStart, monthEnd])
+  }, [uid, supabase, monthStart, monthEnd])
 
   const { data, loading, error, reload } = useFetch(fetcher, [user?.id, viewDate.getMonth(), viewDate.getFullYear()])
   const eventos = data?.eventos ?? []

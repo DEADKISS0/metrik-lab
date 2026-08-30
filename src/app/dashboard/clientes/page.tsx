@@ -49,16 +49,18 @@ export default function ClientesPage() {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [saving, setSaving] = useState(false)
 
-  const fetcher = useCallback(async () => {
-    if (!user?.id) return { clientes: [] as Cliente[], pagos: [] as { cliente_id: string; monto: number; fecha: string }[] }
+    const uid = user?.id
+
+const fetcher = useCallback(async () => {
+    if (!uid) return { clientes: [] as Cliente[], pagos: [] as { cliente_id: string; monto: number; fecha: string }[] }
     const [clientesRes, pagosRes] = await Promise.all([
-      supabase.from('clientes').select('*').eq('owner_id', user.id).order('nombre'),
-      supabase.from('pagos').select('cliente_id, monto, fecha').eq('owner_id', user.id).order('fecha', { ascending: false }),
+      supabase.from('clientes').select('*').eq('owner_id', uid).order('nombre'),
+      supabase.from('pagos').select('cliente_id, monto, fecha').eq('owner_id', uid).order('fecha', { ascending: false }),
     ])
     if (clientesRes.error) throw new Error(clientesRes.error.message)
     if (pagosRes.error) throw new Error(pagosRes.error.message)
     return { clientes: clientesRes.data ?? [], pagos: pagosRes.data ?? [] }
-  }, [user?.id, supabase])
+  }, [uid, supabase])
 
   const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
   const clientes = data?.clientes ?? []

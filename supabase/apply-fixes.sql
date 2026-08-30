@@ -79,3 +79,23 @@ CREATE POLICY "Users can insert own pagos" ON pagos FOR INSERT WITH CHECK (
 );
 CREATE POLICY "Users can update own pagos" ON pagos FOR UPDATE USING (auth.uid() = owner_id);
 CREATE POLICY "Users can delete own pagos" ON pagos FOR DELETE USING (auth.uid() = owner_id);
+
+-- 6) Tabla bug_reports (botón de reportar bugs en la app)
+CREATE TABLE IF NOT EXISTS bug_reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  descripcion TEXT NOT NULL,
+  url TEXT,
+  user_agent TEXT,
+  estado TEXT DEFAULT 'nuevo' CHECK (estado IN ('nuevo', 'en_revision', 'resuelto', 'cerrado')),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_bug_reports_owner ON bug_reports(owner_id);
+
+ALTER TABLE bug_reports ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view own bug_reports" ON bug_reports FOR SELECT USING (auth.uid() = owner_id);
+CREATE POLICY "Users can insert bug_reports" ON bug_reports FOR INSERT WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can update own bug_reports" ON bug_reports FOR UPDATE USING (auth.uid() = owner_id);
+CREATE POLICY "Users can delete own bug_reports" ON bug_reports FOR DELETE USING (auth.uid() = owner_id);

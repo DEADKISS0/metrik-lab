@@ -75,16 +75,18 @@ export default function ProyectosPage() {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [saving, setSaving] = useState(false)
 
-  const fetcher = useCallback(async () => {
-    if (!user?.id) return { proyectos: [] as ProyectoWithCliente[], clientes: [] as Cliente[] }
+    const uid = user?.id
+
+const fetcher = useCallback(async () => {
+    if (!uid) return { proyectos: [] as ProyectoWithCliente[], clientes: [] as Cliente[] }
 
     const [proyectosRes, clientesRes] = await Promise.all([
       supabase
         .from('proyectos')
         .select('*, clientes(nombre, color)')
-        .eq('owner_id', user.id)
+        .eq('owner_id', uid)
         .order('updated_at', { ascending: false }),
-      supabase.from('clientes').select('*').eq('owner_id', user.id).order('nombre'),
+      supabase.from('clientes').select('*').eq('owner_id', uid).order('nombre'),
     ])
 
     if (proyectosRes.error) throw new Error(proyectosRes.error.message)
@@ -94,7 +96,7 @@ export default function ProyectosPage() {
       proyectos: (proyectosRes.data ?? []) as ProyectoWithCliente[],
       clientes: clientesRes.data ?? [],
     }
-  }, [user?.id, supabase])
+  }, [uid, supabase])
 
   const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
   const proyectos = data?.proyectos ?? []

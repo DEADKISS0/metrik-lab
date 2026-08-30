@@ -87,17 +87,19 @@ export default function GastosPage() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const fetcher = useCallback(async () => {
-    if (!user?.id) return { gastos: [] as GastoWithRelations[], clientes: [] as Cliente[], colaboradores: [] as Colaborador[] }
+    const uid = user?.id
+
+const fetcher = useCallback(async () => {
+    if (!uid) return { gastos: [] as GastoWithRelations[], clientes: [] as Cliente[], colaboradores: [] as Colaborador[] }
 
     const [gastosRes, clientesRes, colaboradoresRes] = await Promise.all([
       supabase
         .from('gastos')
         .select('*, clientes(nombre), colaboradores(nombre)')
-        .eq('owner_id', user.id)
+        .eq('owner_id', uid)
         .order('fecha', { ascending: false }),
-      supabase.from('clientes').select('*').eq('owner_id', user.id).order('nombre'),
-      supabase.from('colaboradores').select('*').eq('owner_id', user.id).order('nombre'),
+      supabase.from('clientes').select('*').eq('owner_id', uid).order('nombre'),
+      supabase.from('colaboradores').select('*').eq('owner_id', uid).order('nombre'),
     ])
 
     if (gastosRes.error) throw new Error(gastosRes.error.message)
@@ -109,7 +111,7 @@ export default function GastosPage() {
       clientes: clientesRes.data ?? [],
       colaboradores: colaboradoresRes.data ?? [],
     }
-  }, [user?.id, supabase])
+  }, [uid, supabase])
 
   const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
   const gastos = data?.gastos ?? []

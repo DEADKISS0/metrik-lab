@@ -18,12 +18,15 @@ const AppContext = createContext<AppState>({
 })
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>('es')
+  const [locale, setLocaleState] = useState<Locale>(() => {
+    if (typeof window === 'undefined') return 'es'
+    const saved = localStorage.getItem('metrik-locale')
+    return saved === 'en' || saved === 'es' ? saved : 'es'
+  })
 
   useEffect(() => {
-    const saved = localStorage.getItem('metrik-locale') as Locale | null
-    if (saved) setLocaleState(saved)
-  }, [])
+    document.documentElement.lang = locale
+  }, [locale])
 
   const setLocale = (l: Locale) => {
     setLocaleState(l)

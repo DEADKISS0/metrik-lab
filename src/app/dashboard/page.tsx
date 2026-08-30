@@ -64,31 +64,33 @@ export default function DashboardPage() {
   const { user } = useAuth()
   const supabase = createClient()
 
-  const fetcher = useCallback(async (): Promise<DashboardData> => {
-    if (!user?.id) {
+    const uid = user?.id
+
+const fetcher = useCallback(async (): Promise<DashboardData> => {
+    if (!uid) {
       return { facturacion: 0, cobradoMes: 0, gastosMes: 0, utilidad: 0, proyectosActivos: 0, tareasHoy: [], eventosHoy: [] }
     }
 
     const { dateStr, start, end, monthStart, monthEnd } = getTodayRange()
 
     const [clientesRes, gastosRes, proyectosRes, tareasRes, eventosRes, pagosRes] = await Promise.all([
-      supabase.from('clientes').select('pago_mensual').eq('owner_id', user.id).eq('activo', true),
-      supabase.from('gastos').select('monto').eq('owner_id', user.id).gte('fecha', monthStart).lte('fecha', monthEnd),
-      supabase.from('proyectos').select('id', { count: 'exact', head: true }).eq('owner_id', user.id).neq('estado', 'completado'),
+      supabase.from('clientes').select('pago_mensual').eq('owner_id', uid).eq('activo', true),
+      supabase.from('gastos').select('monto').eq('owner_id', uid).gte('fecha', monthStart).lte('fecha', monthEnd),
+      supabase.from('proyectos').select('id', { count: 'exact', head: true }).eq('owner_id', uid).neq('estado', 'completado'),
       supabase
         .from('tareas')
         .select('id, titulo, proyectos!inner(titulo, owner_id, clientes(nombre))')
         .eq('fecha_limite', dateStr)
         .eq('completada', false)
-        .eq('proyectos.owner_id', user.id),
+        .eq('proyectos.owner_id', uid),
       supabase
         .from('calendario_eventos')
         .select('*')
-        .eq('owner_id', user.id)
+        .eq('owner_id', uid)
         .gte('fecha_inicio', start)
         .lt('fecha_inicio', end)
         .order('fecha_inicio'),
-      supabase.from('pagos').select('monto').eq('owner_id', user.id).gte('fecha', monthStart).lte('fecha', monthEnd),
+      supabase.from('pagos').select('monto').eq('owner_id', uid).gte('fecha', monthStart).lte('fecha', monthEnd),
     ])
 
     if (clientesRes.error) throw new Error(clientesRes.error.message)
@@ -121,7 +123,7 @@ export default function DashboardPage() {
       tareasHoy,
       eventosHoy: eventosRes.data ?? [],
     }
-  }, [user?.id, supabase])
+  }, [uid, supabase])
 
   const { data, loading, error } = useFetch(fetcher, [user?.id])
 

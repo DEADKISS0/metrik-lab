@@ -412,8 +412,38 @@ export interface Database {
         }
         Relationships: []
       }
+      bug_reports: {
+        Row: {
+          id: string
+          owner_id: string
+          descripcion: string
+          url: string | null
+          user_agent: string | null
+          estado: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          descripcion: string
+          url?: string | null
+          user_agent?: string | null
+          estado?: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          descripcion?: string
+          url?: string | null
+          user_agent?: string | null
+          estado?: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
-    Views: {}
-    Functions: {}
+    Views: Record<string, never>
+    Functions: Record<string, never>
   }
 }

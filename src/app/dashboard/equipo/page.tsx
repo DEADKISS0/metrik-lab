@@ -51,16 +51,18 @@ export default function EquipoPage() {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [saving, setSaving] = useState(false)
 
-  const fetcher = useCallback(async () => {
-    if (!user?.id) return { colaboradores: [] as Colaborador[], invitaciones: [] as Invitacion[] }
+    const uid = user?.id
+
+const fetcher = useCallback(async () => {
+    if (!uid) return { colaboradores: [] as Colaborador[], invitaciones: [] as Invitacion[] }
     const [colsRes, invsRes] = await Promise.all([
-      supabase.from('colaboradores').select('*').eq('owner_id', user.id).order('nombre'),
-      supabase.from('invitaciones').select('*').eq('owner_id', user.id).eq('aceptada', false).order('created_at', { ascending: false }),
+      supabase.from('colaboradores').select('*').eq('owner_id', uid).order('nombre'),
+      supabase.from('invitaciones').select('*').eq('owner_id', uid).eq('aceptada', false).order('created_at', { ascending: false }),
     ])
     if (colsRes.error) throw new Error(colsRes.error.message)
     if (invsRes.error) throw new Error(invsRes.error.message)
     return { colaboradores: colsRes.data ?? [], invitaciones: invsRes.data ?? [] }
-  }, [user?.id, supabase])
+  }, [uid, supabase])
 
   const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
   const colaboradores = data?.colaboradores ?? []

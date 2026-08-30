@@ -76,17 +76,19 @@ export default function ReportesPage() {
   const { user } = useAuth()
   const supabase = createClient()
 
-  const fetcher = useCallback(async (): Promise<ReportData> => {
-    if (!user?.id) return { chartData: [], clientes: [], hasData: false }
+    const uid = user?.id
+
+const fetcher = useCallback(async (): Promise<ReportData> => {
+    if (!uid) return { chartData: [], clientes: [], hasData: false }
 
     const months = getLast6Months()
     const rangeStart = months[0].start
     const rangeEnd = months[months.length - 1].end
 
     const [clientesRes, gastosRes, pagosRes] = await Promise.all([
-      supabase.from('clientes').select('*').eq('owner_id', user.id).eq('activo', true),
-      supabase.from('gastos').select('*').eq('owner_id', user.id).gte('fecha', rangeStart).lte('fecha', rangeEnd),
-      supabase.from('pagos').select('cliente_id, monto, fecha').eq('owner_id', user.id),
+      supabase.from('clientes').select('*').eq('owner_id', uid).eq('activo', true),
+      supabase.from('gastos').select('*').eq('owner_id', uid).gte('fecha', rangeStart).lte('fecha', rangeEnd),
+      supabase.from('pagos').select('cliente_id, monto, fecha').eq('owner_id', uid),
     ])
 
     if (clientesRes.error) throw new Error(clientesRes.error.message)
@@ -145,17 +147,18 @@ export default function ReportesPage() {
     const hasData = clientesList.length > 0 || gastosList.length > 0
 
     return { chartData, clientes: clientesReporte, hasData }
-  }, [user?.id, supabase])
+  }, [uid, supabase])
 
   const { data, loading, error } = useFetch(fetcher, [user?.id])
 
+  const reportClientes = data?.clientes ?? []
   const totals = useMemo(() => {
-    if (!data?.clientes.length) return { ingresos: 0, cobrado: 0, costos: 0, neto: 0 }
-    return data.clientes.reduce(
+    if (!reportClientes.length) return { ingresos: 0, cobrado: 0, costos: 0, neto: 0 }
+    return reportClientes.reduce(
       (acc, c) => ({ ingresos: acc.ingresos + c.ingresos, cobrado: acc.cobrado + c.cobrado, costos: acc.costos + c.costos, neto: acc.neto + c.neto }),
       { ingresos: 0, cobrado: 0, costos: 0, neto: 0 }
     )
-  }, [data?.clientes])
+  }, [reportClientes])
 
   if (error) {
     return <div className="glass-panel rounded-2xl p-8 text-center text-destructive">{error}</div>

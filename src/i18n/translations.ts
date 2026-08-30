@@ -73,10 +73,16 @@ export interface Translations {
   configuracion: {
     titulo: string; subtitulo: string; perfil: string; notificaciones: string
     temas: string; idioma: string; calendario: string; googleCalendar: string
+    reportesBugs: string
     conectar: string; desconectar: string; conectado: string; noConectado: string
     notificacionesPopup: string; notificacionesEmail: string; notificacionesAmbas: string
     sinNotificaciones: string; modoClaro: string; modoOscuro: string; modoNegro: string
     español: string; inglés: string; guardado: string
+  }
+  bugs: {
+    reportar: string; reportado: string; descripcion: string; placeholder: string
+    enviar: string; sinReportes: string; estadoNuevo: string; estadoRevision: string
+    estadoResuelto: string; estadoCerrado: string; actualizado: string
   }
   common: {
     guardar: string; cancelar: string; eliminar: string; editar: string; crear: string
@@ -197,12 +203,20 @@ const es: Translations = {
   configuracion: {
     titulo: 'Configuración', subtitulo: 'Personaliza tu experiencia',
     perfil: 'Perfil', notificaciones: 'Notificaciones', temas: 'Temas',
+    reportesBugs: 'Reportes de bugs',
     idioma: 'Idioma', calendario: 'Calendario', googleCalendar: 'Google Calendar',
     conectar: 'Conectar', desconectar: 'Desconectar', conectado: 'Conectado', noConectado: 'No conectado',
     notificacionesPopup: 'En la página', notificacionesEmail: 'Por correo',
     notificacionesAmbas: 'Ambas', sinNotificaciones: 'Sin notificaciones',
     modoClaro: 'Claro', modoOscuro: 'Oscuro', modoNegro: 'Negro',
     español: 'Español', inglés: 'English', guardado: 'Guardado'
+  },
+  bugs: {
+    reportar: 'Reportar un bug', reportado: 'Bug reportado, ¡gracias!', descripcion: '¿Qué pasó?',
+    placeholder: 'Describe el problema: qué hiciste, qué esperabas y qué pasó…',
+    enviar: 'Enviar reporte', sinReportes: 'No hay reportes de bugs',
+    estadoNuevo: 'Nuevo', estadoRevision: 'En revisión', estadoResuelto: 'Resuelto', estadoCerrado: 'Cerrado',
+    actualizado: 'Reporte actualizado'
   },
   common: {
     guardar: 'Guardar', cancelar: 'Cancelar', eliminar: 'Eliminar', editar: 'Editar',
@@ -324,12 +338,20 @@ const en: Translations = {
   configuracion: {
     titulo: 'Settings', subtitulo: 'Customize your experience',
     perfil: 'Profile', notificaciones: 'Notifications', temas: 'Themes',
+    reportesBugs: 'Bug reports',
     idioma: 'Language', calendario: 'Calendar', googleCalendar: 'Google Calendar',
     conectar: 'Connect', desconectar: 'Disconnect', conectado: 'Connected', noConectado: 'Not connected',
     notificacionesPopup: 'In-app', notificacionesEmail: 'Email',
     notificacionesAmbas: 'Both', sinNotificaciones: 'No notifications',
     modoClaro: 'Light', modoOscuro: 'Dark', modoNegro: 'Black',
     español: 'Español', inglés: 'English', guardado: 'Saved'
+  },
+  bugs: {
+    reportar: 'Report a bug', reportado: 'Bug reported, thanks!', descripcion: 'What happened?',
+    placeholder: 'Describe the issue: what you did, what you expected and what happened…',
+    enviar: 'Send report', sinReportes: 'No bug reports',
+    estadoNuevo: 'New', estadoRevision: 'In review', estadoResuelto: 'Resolved', estadoCerrado: 'Closed',
+    actualizado: 'Report updated'
   },
   common: {
     guardar: 'Save', cancelar: 'Cancel', eliminar: 'Delete', editar: 'Edit',

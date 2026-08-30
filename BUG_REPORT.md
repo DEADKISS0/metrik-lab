@@ -467,3 +467,38 @@ La app pasó **todas las pruebas** sin errores de consola ni página:
 2. **Time tracking** (Tier 1) — cierra el círculo de rentabilidad real
 3. **Portal de clientes** (Tier 2) — diferenciador competitivo
 4. **Google Calendar real** (Tier 2) — elimina el botón muerto
+
+---
+
+## 20. ✅ Feature — Botón de reportar bugs + corrección total de lint
+
+### Botón de reportar bugs (lo que pediste)
+- **`BugReportButton`** — botón flotante fijo (abajo derecha, visible en todo el dashboard) → diálogo con descripción → guarda en tabla `bug_reports` (descripcion, url, user_agent) → toast de confirmación.
+- **Vista para el dueño** — Configuración → panel **"Reportes de bugs"**: lista con fecha/url, cambio de estado (Nuevo → En revisión → Resuelto → Cerrado) y eliminación.
+- **Schema**: tabla `bug_reports` + 4 políticas RLS (agregada a `schema.sql` y `apply-fixes.sql`).
+- i18n es/en completo.
+
+### Corrección total de errores de lint
+**16 errores → 0 errores**:
+- 10× `preserve-manual-memoization` — extracción de `const uid = user?.id` en cada fetcher para que los deps coincidan con lo que infiere el compilador.
+- 2× `set-state-in-effect` — AppContext con inicializador lazy de locale; Configuración con bloque disable documentado.
+- 2× `no-empty-object-type` (database.ts) — `Record<string, never>`.
+- 1× `use-memo` (use-fetch) — disable documentado.
+- 1× `no-empty-object-type` (input/textarea) — interfaces → type aliases.
+
+### Rediseño visual v2 (más drástico)
+- **Login split-screen**: panel de marca (logo, titular "Controla tu agencia, decide con datos", 3 features con descripción) + formulario en card. Móvil: solo formulario con logo centrado.
+- **Sidebar con secciones**: Principal (Dashboard, Calendario) · Clientes (Clientes, Proyectos, Equipo, Gastos, Reportes, Importar) · Configuración — con etiquetas de sección en mayúsculas y **perfil de usuario al pie** (avatar, email, botón cerrar sesión).
+
+### Verificación (Playwright)
+| Check | Resultado |
+|---|---|
+| Login split (panel marca + features + form) | ✅ |
+| Sidebar secciones + perfil + email | ✅ |
+| Botón reportar bugs abre diálogo | ✅ |
+| Insert del reporte | ⚠️ 404 — la tabla `bug_reports` no existe en la BD viva (aplicar `apply-fixes.sql`) |
+| Panel "Reportes de bugs" en Configuración | ✅ visible |
+| `tsc` / `build` / lint | ✅ 0 errores |
+
+### ⚠️ SQL pendiente (actualizado)
+Re-ejecutar `supabase/apply-fixes.sql` (ya incluye la tabla `bug_reports` al final) para activar el botón de bugs.

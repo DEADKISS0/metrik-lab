@@ -5,13 +5,17 @@ import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { useFetch } from '@/hooks/use-fetch'
-import type { Profile } from '@/lib/types'
+import type { BugReport, Profile } from '@/lib/types'
 import { PageHeader } from '@/components/shared/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Globe, Bell, Link as LinkIcon, Check, User } from 'lucide-react'
+import { formatDateTime } from '@/lib/utils'
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
+import { Globe, Bell, Link as LinkIcon, Check, User, Bug, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 type NotificationPref = Profile['notification_pref']
@@ -27,19 +31,63 @@ export default function ConfiguracionPage() {
   const [language, setLanguage] = useState<Language>('es')
   const [saving, setSaving] = useState(false)
 
-  const fetcher = useCallback(async () => {
-    if (!user?.id) return null
+    const uid = user?.id
+
+const fetcher = useCallback(async () => {
+    if (!uid) return null
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
-      .eq('id', user.id)
+      .eq('id', uid)
       .maybeSingle()
     if (error) throw new Error(error.message)
     return data
-  }, [user?.id, supabase])
+  }, [uid, supabase])
 
   const { data: profile, loading, error, reload } = useFetch(fetcher, [user?.id])
 
+  // ---- Bug reports ----
+  const reportsFetcher = useCallback(async () => {
+    if (!uid) return [] as BugReport[]
+    const { data, error: reportsError } = await supabase
+      .from('bug_reports')
+      .select('*')
+      .eq('owner_id', uid)
+      .order('created_at', { ascending: false })
+    if (reportsError) throw new Error(reportsError.message)
+    return data
+  }, [uid, supabase])
+
+  const { data: reports, loading: reportsLoading, reload: reloadReports } = useFetch(reportsFetcher, [user?.id])
+
+  const handleReportEstado = async (report: BugReport, estado: BugReport['estado']) => {
+    const { error: updateError } = await supabase.from('bug_reports').update({ estado }).eq('id', report.id)
+    if (updateError) {
+      toast.error(updateError.message)
+      return
+    }
+    toast.success(t.bugs.actualizado)
+    reloadReports()
+  }
+
+  const handleReportDelete = async (report: BugReport) => {
+    if (!window.confirm(t.common.eliminar + '?')) return
+    const { error: deleteError } = await supabase.from('bug_reports').delete().eq('id', report.id)
+    if (deleteError) {
+      toast.error(deleteError.message)
+      return
+    }
+    reloadReports()
+  }
+
+  const ESTADOS: { value: BugReport['estado']; label: string }[] = [
+    { value: 'nuevo', label: t.bugs.estadoNuevo },
+    { value: 'en_revision', label: t.bugs.estadoRevision },
+    { value: 'resuelto', label: t.bugs.estadoResuelto },
+    { value: 'cerrado', label: t.bugs.estadoCerrado },
+  ]
+
+  /* eslint-disable react-hooks/set-state-in-effect -- sincroniza el perfil cargado con el estado del formulario */
   useEffect(() => {
     if (profile) {
       setFullName(profile.full_name ?? '')
@@ -49,6 +97,7 @@ export default function ConfiguracionPage() {
       setFullName(user.user_metadata?.full_name ?? '')
     }
   }, [profile, user])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleSave = async () => {
     if (!user?.id) return
@@ -204,6 +253,55 @@ export default function ConfiguracionPage() {
           </div>
         </div>
       )}
+
+      {/* Bug reports */}
+      <div className="glass-panel rounded-2xl overflow-hidden">
+        <div className="p-5 border-b border-border/50 flex items-center gap-2">
+          <Bug className="h-5 w-5 text-primary" />
+          <h2 className="text-lg font-semibold">{t.configuracion.reportesBugs}</h2>
+          {!reportsLoading && reports && (
+            <span className="text-xs text-muted-foreground ml-auto">{reports.length}</span>
+          )}
+        </div>
+        {reportsLoading ? (
+          <div className="p-5 space-y-3">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <Skeleton key={i} className="h-16" />
+            ))}
+          </div>
+        ) : !reports?.length ? (
+          <p className="p-5 text-sm text-muted-foreground text-center">{t.bugs.sinReportes}</p>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {reports.map((report) => (
+              <div key={report.id} className="p-4 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{report.descripcion}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {formatDateTime(report.created_at)}
+                    {report.url ? ` · ${report.url}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Select value={report.estado} onValueChange={(v) => handleReportEstado(report, v as BugReport['estado'])}>
+                    <SelectTrigger className="w-32 h-8 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ESTADOS.map((e) => (
+                        <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleReportDelete(report)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="flex justify-end">
         <Button onClick={handleSave} disabled={saving || loading} className="gap-2">
