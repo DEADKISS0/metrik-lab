@@ -6,8 +6,9 @@ import type { Database } from '@/types/database'
 // which is what the SSR middleware/server clients read. It also returns a singleton
 // in the browser, so repeated calls are cheap and identity-stable.
 export function createClient(): SupabaseClient<Database> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  // Accept both prefixed (browser-safe, Vercel NEXT_PUBLIC_) and bare names
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY
 
   if (!url || !key || url === 'https://placeholder.supabase.co') {
     throw new Error('Supabase env vars missing. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.')

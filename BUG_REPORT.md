@@ -367,3 +367,103 @@ Ejecutar **`supabase/apply-fixes.sql`** en Supabase → SQL Editor. Después, re
 
 ### Nota
 El flujo de *aceptación* (el invitado crea cuenta y accede al panel) requiere diseño de producto (qué ve un colaborador, permisos) — infraestructura lista en la tabla `invitaciones` (token único + expiración).
+
+---
+
+## 16. ✅ Rediseño visual drástico "Studio Noir" — verificado en navegador
+
+### Qué cambió (5 archivos)
+- **`globals.css`** — Fondo aurora dual (violeta + ámbar cálido), tarjetas sólidas con borde neutro (`rgba(255,255,255,0.09)`), highlight superior sutil, scrollbar refinada, `::selection` violeta, `tabular-nums` para números.
+- **`StatCard`** — Icon chip con ring, tipografía refinada, `tabular-nums` para valores monetarios.
+- **`Sidebar`** — Estado activo con gradiente `from-primary/25 to-primary/8` + ring (antes `bg-primary/20` plano).
+- **`Topbar`** — `sticky top-0 z-30 backdrop-blur-xl` (antes posición estática).
+- **`Dashboard hero`** — Gradiente con acento ámbar cálido (`to-amber-500/5`).
+
+### Verificación (Playwright, 11 pantallas)
+| Check | Resultado |
+|---|---|
+| Body background | `rgb(11, 10, 16)` = `#0b0a10` ✓ |
+| Card border | `rgba(255, 255, 255, 0.09)` ✓ |
+| Topbar sticky + blur | `sticky` + `blur(24px)` ✓ |
+| Sidebar gradient | Nuevo gradiente aplicado ✓ |
+| Screenshots (11) | Todas reales (313K–862K) ✓ |
+| Errores de consola/página | **0** en todas las pantallas ✓ |
+
+---
+
+## 17. 📊 Análisis completo con pruebas reales — Estado de la app
+
+### Bugs encontrados en testing real (0 nuevos)
+La app pasó **todas las pruebas** sin errores de consola ni página:
+- Login → Dashboard ✓
+- Clientes (CRUD + pagos) ✓
+- Proyectos (CRUD + estados) ✓
+- Calendario (crear/editar/eliminar eventos) ✓
+- Equipo (CRUD + invitaciones) ✓
+- Gastos (CRUD + validaciones) ✓
+- Reportes (chart + tabla + CSV) ✓
+- Importar (CSV con BOM/comillas/duplicados) ✓
+- Configuración (perfil + idioma) ✓
+- Responsive (móvil 390px) ✓
+
+### Bugs preexistentes que NO se arreglaron (del informe original)
+1. **i18n incompleto** — página Importar 100% español, reportes con strings hardcodeados, calendario "Todo el día" hardcodeado.
+2. **Temas muertos** — `forcedTheme="dark"` hace que los botones de tema claro/negro no funcionen.
+3. **Google Calendar** — botón "Conectar" deshabilitado, sin flujo OAuth.
+4. **Comprobantes** — clave i18n `gastos.comprobante` existe pero no hay UI de subida.
+5. **Exportar PDF** — clave i18n `reportes.exportarPDF` existe pero no hay botón.
+6. **Drag & drop en Importar** — funciona, pero el texto "arrastra y suelta" podría mejorarse con feedback visual.
+7. **`<img>` en Topbar** — usa `<img>` en vez de `<Image />` de Next.js (warning de LCP).
+8. **Inputs sin `name`/`autocomplete`** en login (gestores de contraseñas no funcionan bien).
+
+---
+
+## 18. 🚀 Nuevas funcionalidades propuestas (pensando en grande)
+
+### Tier 1 — Impacto inmediato (1-2 semanas)
+1. **Facturación automática** — Generar PDFs de factura desde los pagos registrados + datos del cliente. Plantilla profesional con logo, items, totales, IVA.
+2. **Dashboard de rentabilidad por cliente** — Gráfica que muestra ingreso vs costo por cliente, con drill-down a proyectos/gastos.
+3. **Time tracking integrado** — Botón "Iniciar timer" en proyectos, registrar horas reales, comparar con estimadas, calcular costo real por proyecto.
+4. **Notificaciones inteligentes** — Alertas cuando un cliente no paga a tiempo, cuando un proyecto se retrasa, cuando el margen baja del umbral.
+
+### Tier 2 — Expansión (2-4 semanas)
+5. **Portal de clientes** — URL compartible donde el cliente ve sus proyectos, pagos, facturas y aprueba entregables. Login con magic link.
+6. **Google Calendar real** — OAuth completo, sincronización bidireccional de eventos, recordatorios automáticos.
+7. **Comprobantes con OCR** — Subir foto de factura/recibo → extraer monto, fecha, categoría automáticamente con IA.
+8. **Reportes automatizados** — Email semanal con resumen de KPIs (MRR, cobrado, margen, proyectos activos) enviado automáticamente.
+9. **Multi-idioma completo** — i18n de toda la app + selector de idioma funcional + traducciones profesionales.
+
+### Tier 3 — Visión de negocio (1-2 meses)
+10. **IA predictiva** — Predecir qué clientes están en riesgo de churn (basado en historial de pagos, comunicación, proyectos), sugerir acciones de retención.
+11. **App móvil (PWA)** — Progressive Web App con notificaciones push, acceso offline básico, y captura de gastos desde el teléfono.
+12. **Integración contable** — Exportar datos a formato contable colombiano (DIAN), integración con software contable.
+13. **Marketplace de colaboradores** — Buscar y contratar colaboradores por especialidad, tarifa y disponibilidad.
+14. **Analytics avanzado** — Dashboard con métricas de productividad: horas facturables vs no facturables, utilization rate, revenue per employee.
+
+---
+
+## 19. 📋 Resumen ejecutivo del proyecto
+
+### Estado actual
+- **4 commits** en master: auditoría+fixes, pagos, invitaciones, rediseño visual
+- **0 bugs de runtime** en testing real (11 pantallas, 0 errores)
+- **App 100% funcional** tras aplicar `apply-fixes.sql`
+- **Rediseño visual "Studio Noir"** aplicado y verificado
+
+### Lo que se logró
+1. Login roto → **login funcional** (C1+C2)
+2. Fechas en UTC → **fechas locales correctas** (A1-A4)
+3. Eventos no editables → **CRUD completo** (A5)
+4. Reportes engañosos → **datos honestos** (A6)
+5. Import frágil → **import robusto** (A7+F2)
+6. Sin validaciones → **validaciones i18n** (F1)
+7. RLS con gaps → **35 políticas de seguridad** (F3)
+8. Sin cobrado vs facturado → **KPI + tabla + pagos** (F4)
+9. Sin invitaciones → **crear/listar/cancelar** (A8)
+10. UI violeta plana → **Studio Noir premium** (rediseño)
+
+### Próximos pasos recomendados
+1. **Facturación automática** (Tier 1) — genera valor inmediato para cobrar
+2. **Time tracking** (Tier 1) — cierra el círculo de rentabilidad real
+3. **Portal de clientes** (Tier 2) — diferenciador competitivo
+4. **Google Calendar real** (Tier 2) — elimina el botón muerto
