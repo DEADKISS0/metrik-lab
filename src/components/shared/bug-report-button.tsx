@@ -105,16 +105,28 @@ export function BugReportButton() {
   const handleCapture = async () => {
     setCapturing(true)
     try {
+      // Hide the report dialog BEFORE opening the native picker, otherwise the
+      // modal ends up on top of the screenshot. We wait for its exit animation
+      // to finish (the main reason shots showed the wrong area), then pick the
+      // tab/window where the bug lives.
+      setOpen(false)
+      await new Promise((r) => setTimeout(r, 450))
+
       const shot = await captureScreenShot()
       if (shot) {
+        // Re-open the dialog with the fresh capture and jump straight to the
+        // annotation step so the user can frame/crop the exact area.
         setShotPreview(shot)
         setFinalShot(shot)
-        setAnnotating(false)
+        setAnnotating(true)
+        setOpen(true)
       } else {
         toast('Captura cancelada') // user closed the picker
+        setOpen(true) // bring the form back so work isn't lost
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t.common.error)
+      setOpen(true)
     } finally {
       setCapturing(false)
     }
@@ -189,7 +201,7 @@ export function BugReportButton() {
             <div className="space-y-4 py-2">
               <p className="text-sm font-medium flex items-center gap-2">
                 <Paintbrush className="h-4 w-4 text-primary" />
-                Señala el área del error sobre la captura
+                Recorta o señala el área exacta del error
               </p>
               <ScreenshotAnnotator
                 src={shotPreview}

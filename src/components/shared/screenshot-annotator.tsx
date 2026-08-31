@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { Brush, Eraser, Undo2, Check, Trash2 } from 'lucide-react'
+import { Brush, Eraser, Undo2, Check, Trash2, Crop } from 'lucide-react'
 
 export interface MarkedRegion {
   /** normalized 0..1 coords of the selected area */
@@ -29,10 +29,12 @@ interface Props {
 export function ScreenshotAnnotator({ src, onApply, onCancel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [img, setImg] = useState<HTMLImageElement | null>(null)
-  const [mode, setMode] = useState<'box' | 'pen'>('box')
+  const [mode, setMode] = useState<'box' | 'pen' | 'crop'>('box')
   const [undoStack, setUndoStack] = useState<string[]>([])
   const [drawing, setDrawing] = useState(false)
   const [startPt, setStartPt] = useState<{ x: number; y: number } | null>(null)
+  // last drawn rectangle (image coordinates) so 'crop' can slice to it
+  const lastRect = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
 
   // Load the base screenshot into the canvas once.
   useEffect(() => {
@@ -103,19 +105,21 @@ export function ScreenshotAnnotator({ src, onApply, onCancel }: Props) {
       return
     }
 
-    // box mode: redraw frame from a fresh snapshot each move
+    // box or crop mode: redraw frame from a fresh snapshot each move
     const base = img ? toDataURL(img) : src
     const snapshot = new window.Image()
     snapshot.onload = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.drawImage(snapshot, 0, 0)
       if (!startPt) return
-      ctx.strokeStyle = 'rgba(239,68,68,1)'
+      const rect = normalizeRect(startPt.x, startPt.y, curr.x, curr.y)
+      lastRect.current = rect
+      ctx.strokeStyle = mode === 'crop' ? 'rgba(59,130,246,1)' : 'rgba(239,68,68,1)'
       ctx.lineWidth = Math.max(3, canvas.width / 220)
-      ctx.strokeRect(startPt.x, startPt.y, curr.x - startPt.x, curr.y - startPt.y)
+      ctx.strokeRect(rect.x, rect.y, rect.w, rect.h)
       // translucent fill
-      ctx.fillStyle = 'rgba(239,68,68,0.15)'
-      ctx.fillRect(startPt.x, startPt.y, curr.x - startPt.x, curr.y - startPt.y)
+      ctx.fillStyle = mode === 'crop' ? 'rgba(59,130,246,0.15)' : 'rgba(239,68,68,0.15)'
+      ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
     }
     snapshot.src = base
   }
@@ -124,14 +128,16 @@ export function ScreenshotAnnotator({ src, onApply, onCancel }: Props) {
     if (!drawing) return
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (canvas && ctx && mode === 'box' && startPt) {
+    if (canvas && ctx && (mode === 'box' || mode === 'crop') && startPt) {
       const curr = getPos(e)
       if (curr) {
-        ctx.strokeStyle = 'rgba(239,68,68,1)'
+        const rect = normalizeRect(startPt.x, startPt.y, curr.x, curr.y)
+        lastRect.current = rect
+        ctx.strokeStyle = mode === 'crop' ? 'rgba(59,130,246,1)' : 'rgba(239,68,68,1)'
         ctx.lineWidth = Math.max(3, canvas.width / 220)
-        ctx.strokeRect(startPt.x, startPt.y, curr.x - startPt.x, curr.y - startPt.y)
-        ctx.fillStyle = 'rgba(239,68,68,0.15)'
-        ctx.fillRect(startPt.x, startPt.y, curr.x - startPt.x, curr.y - startPt.y)
+        ctx.strokeRect(rect.x, rect.y, rect.w, rect.h)
+        ctx.fillStyle = mode === 'crop' ? 'rgba(59,130,246,0.15)' : 'rgba(239,68,68,0.15)'
+        ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
       }
     }
     setDrawing(false)
@@ -164,7 +170,19 @@ export function ScreenshotAnnotator({ src, onApply, onCancel }: Props) {
   const done = () => {
     const canvas = canvasRef.current
     if (!canvas) return
-    onApply(canvas.toDataURL('image/png'), null)
+    const rect = lastRect.current
+    if (mode === 'crop' && rect && rect.w > 4 && rect.h > 4) {
+      // Slice the canvas down to the drawn region (the exact bug area).
+      const cropCanvas = document.createElement('canvas')
+      cropCanvas.width = Math.round(rect.w)
+      cropCanvas.height = Math.round(rect.h)
+      const cctx = cropCanvas.getContext('2d')
+      if (!cctx) return
+      cctx.drawImage(canvas, Math.round(rect.x), Math.round(rect.y), Math.round(rect.w), Math.round(rect.h), 0, 0, Math.round(rect.w), Math.round(rect.h))
+      onApply(cropCanvas.toDataURL('image/png'), { x: rect.x, y: rect.y, w: rect.w, h: rect.h })
+    } else {
+      onApply(canvas.toDataURL('image/png'), null)
+    }
   }
 
   return (
@@ -190,6 +208,16 @@ export function ScreenshotAnnotator({ src, onApply, onCancel }: Props) {
             )}
           >
             <Eraser className="h-3.5 w-3.5" /> Dibujar
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('crop')}
+            className={cn(
+              'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors',
+              mode === 'crop' ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-muted/40'
+            )}
+          >
+            <Crop className="h-3.5 w-3.5" /> Recortar
           </button>
         </div>
         <div className="flex items-center gap-1 ml-auto">
@@ -251,4 +279,14 @@ function toDataURL(img: HTMLImageElement): string {
   c.height = img.naturalHeight
   c.getContext('2d')?.drawImage(img, 0, 0)
   return c.toDataURL('image/png')
+}
+
+/** Normalize two drag points into a top-left + width/height rectangle. */
+function normalizeRect(x1: number, y1: number, x2: number, y2: number) {
+  return {
+    x: Math.min(x1, x2),
+    y: Math.min(y1, y2),
+    w: Math.abs(x2 - x1),
+    h: Math.abs(y2 - y1),
+  }
 }

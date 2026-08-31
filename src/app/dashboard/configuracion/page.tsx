@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
@@ -11,6 +11,7 @@ import { useFetch } from '@/hooks/use-fetch'
 import { usePersonalization } from '@/contexts/PersonalizationContext'
 import type { BugReport, Profile } from '@/lib/types'
 import { PageHeader } from '@/components/shared/page-header'
+import { Reveal } from '@/components/shared/reveal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,7 +20,7 @@ import { formatDateTime } from '@/lib/utils'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Globe, Bell, Link as LinkIcon, Check, User, Bug, Trash2, Sun, Moon, Monitor, ArrowUp, ArrowDown, RotateCcw, LayoutGrid } from 'lucide-react'
+import { Globe, Bell, Link as LinkIcon, Check, User, Bug, Trash2, Sun, Moon, Monitor, ArrowUp, ArrowDown, RotateCcw, LayoutGrid, Briefcase, Target, Users, Paintbrush, ShieldCheck as ShieldIcon } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 type NotificationPref = Profile['notification_pref']
@@ -46,6 +47,63 @@ function move<T>(arr: T[], from: number, to: number): T[] {
   return next
 }
 
+const TIPO_LABELS: Record<string, string> = {
+  persona: 'Persona',
+  emprendedor: 'Emprendedor/a',
+  agencia_pequena: 'Agencia pequeña',
+  empresa: 'Empresa',
+}
+
+function labelPerfilTipo(v: string | null): string {
+  return (v && TIPO_LABELS[v]) || v || '—'
+}
+
+const SERVICIO_LABELS: Record<string, string> = {
+  diseno: 'Diseño',
+  foto_video: 'Foto / Video',
+  web: 'Desarrollo web',
+  marketing: 'Marketing / Pauta',
+  social: 'Redes sociales',
+  consultoria: 'Consultoría',
+  copy: 'Copywriting',
+  edicion: 'Edición / Post',
+}
+
+function labelServicios(list: string[]): string {
+  return list.map((s) => SERVICIO_LABELS[s] ?? s).join(', ')
+}
+
+const EQUIPO_LABELS: Record<string, string> = {
+  solo: 'Solo yo',
+  pareja: 'Somos 2',
+  pequeno: '3 - 5 personas',
+  mediano: '6 - 15 personas',
+  grande: '+15 personas',
+}
+function labelEquipo(v: string | null): string {
+  return (v && EQUIPO_LABELS[v]) || v || '—'
+}
+
+function SummaryItem({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  value: React.ReactNode
+}) {
+  return (
+    <li className="flex items-start gap-2.5">
+      <Icon className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" />
+      <span className="min-w-0">
+        <span className="block text-[11px] font-medium text-muted-foreground">{label}</span>
+        <span className="block text-sm text-foreground leading-snug">{value}</span>
+      </span>
+    </li>
+  )
+}
+
 export default function ConfiguracionPage() {
   const { t, setLocale } = useApp()
   const { user } = useAuth()
@@ -57,7 +115,7 @@ export default function ConfiguracionPage() {
   const [notificationPref, setNotificationPref] = useState<NotificationPref>('popup')
   const [language, setLanguage] = useState<Language>('es')
   const [saving, setSaving] = useState(false)
-  const { sidebar_order: savedOrder, save: savePersonalization, openOnboarding, onboarded } = usePersonalization()
+  const { sidebar_order: savedOrder, save: savePersonalization, openOnboarding, onboarded, onboardingOpen } = usePersonalization()
   const [order, setOrder] = useState<string[]>(
     Array.isArray(savedOrder) && savedOrder.length > 0 ? savedOrder : DEFAULT_SIDEBAR_ORDER
   )
@@ -128,6 +186,16 @@ const fetcher = useCallback(async () => {
     }
   }, [profile, user, savedOrder])
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // When the onboarding questionnaire is closed after editing, refresh the
+  // profile summary so the saved data is always up to date.
+  const wasOnboardingOpen = useRef(onboardingOpen)
+  useEffect(() => {
+    if (wasOnboardingOpen.current && !onboardingOpen) {
+      reload()
+    }
+    wasOnboardingOpen.current = onboardingOpen
+  }, [onboardingOpen, reload])
 
   const handleReportEstado = async (report: BugReport, estado: BugReport['estado']) => {
     const { error: updateError } = await supabase.from('bug_reports').update({ estado }).eq('id', report.id)
@@ -211,9 +279,9 @@ const fetcher = useCallback(async () => {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Reveal className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Profile */}
-          <div className="glass-panel rounded-2xl p-5">
+          <div className="glass-panel glass-panel-hover card-lift rounded-2xl p-5">
             <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
               <User className="h-5 w-5 text-primary" />
               {t.configuracion.perfil}
@@ -232,14 +300,55 @@ const fetcher = useCallback(async () => {
                 <Label>Email</Label>
                 <Input value={user?.email ?? ''} disabled className="opacity-60" />
               </div>
+
+              {/* Saved profile summary (always editable) */}
+              <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                  <ShieldIcon className="h-3.5 w-3.5 text-primary" /> Tu perfil guardado
+                </p>
+                {!onboarded ? (
+                  <p className="text-xs text-muted-foreground">
+                    Aún no has completado el cuestionario inicial. Cuéntanos quién eres para personalizar tu panel.
+                  </p>
+                ) : (
+                  <ul className="space-y-2 text-sm">
+                    <SummaryItem
+                      icon={User}
+                      label="Tipo"
+                      value={labelPerfilTipo(profile?.perfil_tipo ?? '')}
+                    />
+                    <SummaryItem
+                      icon={Briefcase}
+                      label="Negocio"
+                      value={[profile?.negocio_nombre, profile?.negocio_desc].filter(Boolean).join(' · ') || '—'}
+                    />
+                    <SummaryItem
+                      icon={Target}
+                      label="Servicios"
+                      value={Array.isArray(profile?.servicios) && profile!.servicios!.length ? labelServicios(profile!.servicios as string[]) : '—'}
+                    />
+                    <SummaryItem
+                      icon={Users}
+                      label="Equipo"
+                      value={profile?.equipo_size ? labelEquipo(profile.equipo_size) : '—'}
+                    />
+                    <SummaryItem
+                      icon={Paintbrush}
+                      label="Color"
+                      value={<span className="inline-flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10" style={{ background: profile?.color_primario ?? 'var(--primary)' }} />{profile?.color_primario ?? '—'}</span>}
+                    />
+                  </ul>
+                )}
+              </div>
+
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full gap-1.5 text-xs"
+                className="w-full gap-1.5 text-xs animate-rise"
                 onClick={openOnboarding}
               >
                 <User className="h-3.5 w-3.5" />
-                {onboarded ? 'Vuelve a responder tu perfil' : 'Completar mi perfil'}
+                {onboarded ? 'Editar mi perfil y datos' : 'Completar mi perfil'}
               </Button>
             </div>
           </div>
@@ -425,7 +534,7 @@ const fetcher = useCallback(async () => {
               {t.calendario.conectarDescripcion}
             </p>
           </div>
-        </div>
+        </Reveal>
       )}
 
       {/* Bug reports */}

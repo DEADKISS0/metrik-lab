@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon, CheckCircle2 } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon, CheckCircle2, AlertTriangle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
 import type { GoogleToken } from '@/lib/types'
@@ -67,6 +67,7 @@ export default function CalendarioPage() {
   const router = useRouter()
   const [gcToken, setGcToken] = useState<GoogleToken | null>(null)
   const [gcLoading, setGcLoading] = useState(true)
+  const [gcErrorHint, setGcErrorHint] = useState<string | null>(null)
 
   const monthStart = useMemo(
     () => new Date(viewDate.getFullYear(), viewDate.getMonth(), 1),
@@ -82,9 +83,17 @@ export default function CalendarioPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('gc') === 'connected') toast.success(t.configuracion.conectado)
-    if (params.get('gc') === 'error') toast.error(t.common.error)
     const check = async () => {
+      if (params.get('gc') === 'connected') toast.success(t.configuracion.conectado)
+      if (params.get('gc') === 'error') {
+        const msg = params.get('gc_msg')
+        toast.error(msg && msg !== 'access_denied' ? `Google: ${msg}` : t.common.error)
+        if (msg) setGcErrorHint(msg)
+      }
+      if (params.get('gc') === 'unconfigured') {
+        setGcErrorHint('no-config')
+        toast.error('Faltan las credenciales de Google Calendar')
+      }
       if (!user?.id) { setGcLoading(false); return }
       const { data, error: tokErr } = await supabase
         .from('google_tokens')
@@ -277,6 +286,41 @@ const fetcher = useCallback(async () => {
           {t.calendario.nuevoEvento}
         </Button>
       </PageHeader>
+
+      {gcErrorHint && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 animate-slide-in">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-500 mt-0.5" />
+            <div className="text-sm">
+              {gcErrorHint === 'no-config' ? (
+                <>
+                  <p className="font-semibold text-amber-700 dark:text-amber-300">Faltan las credenciales de Google Calendar.</p>
+                  <p className="mt-1 text-amber-700/90 dark:text-amber-300/90">
+                    Agrega <code className="font-mono text-xs">GOOGLE_CALENDAR_CLIENT_ID</code> y{' '}
+                    <code className="font-mono text-xs">GOOGLE_CALENDAR_CLIENT_SECRET</code> a las variables de entorno de Vercel.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-amber-700 dark:text-amber-300">
+                    Google no pudo autorizar la conexión ({gcErrorHint}).
+                  </p>
+                  <p className="mt-1 text-amber-700/90 dark:text-amber-300/90">
+                    En <span className="font-medium">console.cloud.google.com → Credenciales → tu OAuth Client de tipo Web</span>,
+                    asegúrate de registrar exactamente esta URI de redirección:
+                  </p>
+                  <code className="mt-2 inline-flex items-center gap-2 rounded-lg border border-amber-500/30 bg-white/60 dark:bg-black/20 px-3 py-1.5 font-mono text-xs">
+                    {typeof window !== 'undefined' ? `${window.location.origin}/auth/google-calendar/callback` : '/auth/google-calendar/callback'}
+                  </code>
+                  <p className="mt-2 text-xs text-amber-700/80 dark:text-amber-300/80">
+                    Si tu app OAuth está en modo «prueba», los correos deben registrarse como usuarios de prueba, o publica la app a «Producción» para que cualquiera la use sin añadir correos.
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 glass-panel rounded-2xl p-5">

@@ -19,7 +19,17 @@ Guía: https://console.cloud.google.com → Credenciales → OAuth Client → We
     )
   }
 
-  const origin = new URL(request.url).origin
+  // Use the stable public URL (if set) as the OAuth origin, falling back to the
+  // request origin. This keeps the redirect_uri identical between previews and
+  // production so Google doesn't reject it with "invalid_request".
+  const publicUrl = process.env.NEXT_PUBLIC_APP_URL
+  let origin: string
+  try {
+    origin = publicUrl?.trim() ? new URL(publicUrl).origin : new URL(request.url).origin
+  } catch {
+    origin = new URL(request.url).origin
+  }
+
   const redirectUri = `${origin}/auth/google-calendar/callback`
   const params = new URLSearchParams({
     client_id: clientId,

@@ -10,10 +10,13 @@ export async function GET(request: Request) {
   const clientSecret = process.env.GOOGLE_CALENDAR_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET
 
   if (error) {
-    return NextResponse.redirect(`${origin}/dashboard/calendario?gc=error`)
+    // Surface the OAuth error so the user knows exactly what failed (common:
+    // "invalid_request" = missing/mismatched redirect URI on Google Cloud).
+    const desc = searchParams.get('error_description') ?? error
+    return NextResponse.redirect(`${origin}/dashboard/calendario?gc=error&gc_msg=${encodeURIComponent(desc)}`)
   }
   if (!code || !clientId || !clientSecret) {
-    return NextResponse.redirect(`${origin}/dashboard/calendario?gc=error`)
+    return NextResponse.redirect(`${origin}/dashboard/calendario?gc=unconfigured`)
   }
 
   const redirectUri = `${origin}/auth/google-calendar/callback`
