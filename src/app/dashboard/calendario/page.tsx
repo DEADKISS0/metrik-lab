@@ -151,8 +151,9 @@ const fetcher = useCallback(async () => {
   }, [uid, supabase, monthStart, monthEnd])
 
   const { data, loading, error, reload } = useFetch(fetcher, [user?.id, viewDate.getMonth(), viewDate.getFullYear()])
-  const eventos = data?.eventos ?? []
-  const eventosHoy = data?.eventosHoy ?? []
+  // Memoize so their references are stable across renders (used below as deps).
+  const eventos = useMemo(() => data?.eventos ?? [], [data])
+  const eventosHoy = useMemo(() => data?.eventosHoy ?? [], [data])
   const clientes = data?.clientes ?? []
 
   const runSync = useCallback(async (silent = false) => {

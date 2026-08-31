@@ -32,16 +32,16 @@ export function AnimatedNumber({ value, format, duration = 1.2, className, delay
         return () => { setDisplay(0) }
       }
       const counter = { v: 0 }
-      const tween = gsap.to(counter, {
+      gsap.to(counter, {
         v: value,
         duration,
         delay: delay / 1000,
         ease: 'power2.out',
         onUpdate: () => setDisplay(counter.v),
       })
-      return () => { tween.kill(); setDisplay(0) }
+      return () => { setDisplay(0) }
     })
-    return () => { mm.revert() }
+    return () => { ctx.revert() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
 

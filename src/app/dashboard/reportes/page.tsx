@@ -150,7 +150,8 @@ const fetcher = useCallback(async (): Promise<ReportData> => {
 
   const { data, loading, error } = useFetch(fetcher, [user?.id])
 
-  const reportClientes = data?.clientes ?? []
+  // Memoize so the reference is stable across renders (used below as a dep).
+  const reportClientes = useMemo(() => data?.clientes ?? [], [data])
   const totals = useMemo(() => {
     if (!reportClientes.length) return { ingresos: 0, cobrado: 0, costos: 0, neto: 0 }
     return reportClientes.reduce(

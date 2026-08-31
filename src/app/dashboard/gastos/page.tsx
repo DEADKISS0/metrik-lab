@@ -114,7 +114,9 @@ const fetcher = useCallback(async () => {
   }, [uid, supabase])
 
   const { data, loading, error, reload } = useFetch(fetcher, [user?.id])
-  const gastos = data?.gastos ?? []
+  // Memoize the derived arrays so their reference is stable across renders,
+  // avoiding redundant recalculation of the useMemos below that depend on them.
+  const gastos = useMemo(() => data?.gastos ?? [], [data])
   const clientes = data?.clientes ?? []
   const colaboradores = data?.colaboradores ?? []
 

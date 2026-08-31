@@ -41,12 +41,12 @@ export function Reveal({
     const el = ref.current
     if (!el) return
     const mm = gsap.matchMedia()
-    const tween = mm.add(
+    const ctx = mm.add(
       {
         reduceMotion: '(prefers-reduced-motion: reduce)',
       },
-      (ctx) => {
-        const { reduceMotion } = ctx.conditions as { reduceMotion: boolean }
+      (c) => {
+        const { reduceMotion } = c.conditions as { reduceMotion: boolean }
         gsap.set(el, { opacity: 0, x, y })
         const anim = gsap.to(el, {
           opacity: 1,
@@ -80,7 +80,7 @@ export function Reveal({
         return () => { io.disconnect(); anim.kill(); gsap.set(el, { clearProps: 'opacity,x,y,visibility' }) }
       }
     )
-    return () => { mm.revert() }
+    return () => { ctx.revert() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView])
 

@@ -42,10 +42,17 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
       // Close the drawer when the viewport grows past the mobile breakpoint.
       if (!mq.matches) setMobileOpen(false)
     }
-    update()
-    setReady(true)
+    // Resolve on the next frame (not synchronously in the effect) so the viewport
+    // query runs in a callback — avoids setState-in-effect and hydration flashes.
+    const frame = requestAnimationFrame(() => {
+      update()
+      setReady(true)
+    })
     mq.addEventListener('change', update)
-    return () => mq.removeEventListener('change', update)
+    return () => {
+      cancelAnimationFrame(frame)
+      mq.removeEventListener('change', update)
+    }
   }, [])
 
   // Lock body scroll while the mobile drawer is open.

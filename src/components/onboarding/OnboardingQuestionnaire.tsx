@@ -68,7 +68,12 @@ export function OnboardingQuestionnaire() {
   const [servicios, setServicios] = useState<string[]>([])
   const [equipo_size, setEquipoSize] = useState('solo')
   const [objetivos, setObjetivos] = useState<string[]>([])
-  const [google_email, setGoogleEmail] = useState('')
+  // Pre-fill the Google email from an OAuth (gmail) login. A lazy initializer keeps
+  // it free of effects: if the session email is a gmail address we seed it here, and
+  // the draft-restore effect below overwrites it if a saved value already exists.
+  const [google_email, setGoogleEmail] = useState<string>(() =>
+    user?.email && /@gmail\.com$/i.test(user.email) ? user.email : ''
+  )
   const [color_primario, setColorPrimario] = useState('#7c5cff')
   const [color_libre, setColorLibre] = useState('')
   const [marca_icono, setMarcaIcono] = useState<BrandIconKey>('pulse')
@@ -100,10 +105,7 @@ export function OnboardingQuestionnaire() {
   }, [user?.id, supabase])
 
   // Pre-fill the Google email from an OAuth (gmail) login — default "tester".
-  useEffect(() => {
-    const em = user?.email ?? ''
-    if (em && /@gmail\.com$/i.test(em)) setGoogleEmail(em)
-  }, [user?.email])
+  // Pre-filled in the lazy useState initializer above; nothing to sync here.
 
   // Show when the user hasn't finished onboarding yet (unless they explicitly
   // dismissed it), OR whenever the user asks to reopen it from Configuración.
