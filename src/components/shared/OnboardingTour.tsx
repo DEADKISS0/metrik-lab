@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   LayoutDashboard, Users, FolderKanban, UserCog, Calendar,
-  Receipt, BarChart3, Upload, ChevronLeft, ChevronRight,
+  Receipt, BarChart3, Upload, ChevronLeft, ChevronRight, Lightbulb,
 } from 'lucide-react'
 import { LogoMark } from '@/components/brand/logo-mark'
 
@@ -135,6 +135,10 @@ export function OnboardingTour() {
               </div>
               <h3 className="text-lg font-semibold">{t.tour.pasos[index].title}</h3>
               <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{t.tour.pasos[index].desc}</p>
+              <div className="mt-3 flex items-start gap-1.5 justify-center text-left rounded-lg px-3 py-2 bg-amber-500/[0.07]">
+                <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
+                <p className="text-[11px] text-amber-700 dark:text-amber-300/90 leading-relaxed">{t.tour.pasos[index].tip}</p>
+              </div>
             </div>
 
             {/* Progress dots */}
@@ -257,6 +261,12 @@ export function OnboardingTour() {
               <h3 className="font-semibold">{t.tour.pasos[index].title}</h3>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t.tour.pasos[index].desc}</p>
             </div>
+          </div>
+
+          {/* Pro tip */}
+          <div key={`tip-${index}`} className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2 animate-slide-in">
+            <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
+            <p className="text-xs text-amber-700 dark:text-amber-300/90 leading-relaxed">{t.tour.pasos[index].tip}</p>
           </div>
 
           {/* Where in the app you are — dynamic breadcrumb chip */}

@@ -92,7 +92,7 @@ export interface Translations {
     siguiente: string; anterior: string; terminar: string; cerrar: string
     ayuda: string; ayudaLabel: string; noMostrar: string; reintentar: string
     pasos: {
-      title: string; desc: string
+      title: string; desc: string; tip: string
     }[]
   }
   common: {
@@ -250,14 +250,14 @@ const es: Translations = {
     noMostrar: 'No volver a mostrar',
     reintentar: 'Ya vi esto',
     pasos: [
-      { title: 'Dashboard', desc: 'Vista del día: tus KPIs, la facturación y el cobrado del mes, tus tareas pendientes y los eventos de hoy de un vistazo.' },
-      { title: 'Clientes', desc: 'Tu cartera: retención mensual, servicios y el último pago de cada cliente. Registra cobros desde aquí.' },
-      { title: 'Proyectos', desc: 'Organiza tu trabajo en un tablero: estados (pendiente, en progreso, completado), prioridades y tareas.' },
-      { title: 'Equipo', desc: 'Tus colaboradores, sus tarifas e invitaciones. Centraliza quién hace qué y cuánto cobra.' },
-      { title: 'Calendario', desc: 'Agenda eventos, recuerdos y reuniones. Conéctalo con Google Calendar para tenerlo todo en un solo lugar.' },
-      { title: 'Gastos', desc: 'Registra cada gasto por categoría (producción, pauta, herramientas) para que el margen sea real.' },
-      { title: 'Reportes', desc: 'Ingresos vs gastos, cobrado, top de gastos y tendencia mensual. Decide con datos, no con intuición.' },
-      { title: 'Importar', desc: '¿Ya tienes clientes en un CSV? Cárgalos en masa con una sola acción.' }
+      { title: 'Dashboard', desc: 'Vista del día: tus KPIs, la facturación y el cobrado del mes, tus tareas pendientes y los eventos de hoy de un vistazo.', tip: 'Observa tu "Utilidad neta" cada semana. Es la señal más clara de si tu negocio crece o solo factura.' },
+      { title: 'Clientes', desc: 'Tu cartera: retención mensual, servicios y el último pago de cada cliente. Registra cobros desde aquí.', tip: 'Detecta quién es tu top 20% y ofréceles un plan anticipado. Retener clientes es la forma más barata de crecer.' },
+      { title: 'Proyectos', desc: 'Organiza tu trabajo en un tablero: estados (pendiente, en progreso, completado), prioridades y tareas.', tip: 'Un proyecto "completado" + entrega a tiempo = la mejor publicidad que existe. Úsalo como caso de éxito.' },
+      { title: 'Equipo', desc: 'Tus colaboradores, sus tarifas e invitaciones. Centraliza quién hace qué y cuánto cobra.', tip: 'Compara lo que cuesta tu equipo con lo que facturas: así sabes qué ofrecer sin dejar margen.' },
+      { title: 'Calendario', desc: 'Agenda eventos, recuerdos y reuniones. Conéctalo con Google Calendar para tenerlo todo en un solo lugar.', tip: 'Agenda un "recordatorio de cobro" 24h antes de cada reunión. Cobrar a tiempo cuida la relación con el cliente.' },
+      { title: 'Gastos', desc: 'Registra cada gasto por categoría (producción, pauta, herramientas) para que el margen sea real.', tip: 'Vuelve a cobrar lo que gastas en pauta: traslada ese costo al cliente y tu margen se mantiene sano.' },
+      { title: 'Reportes', desc: 'Ingresos vs gastos, cobrado, top de gastos y tendencia mensual. Decide con datos, no con intuición.', tip: 'Revisa la tendencia de ingresos de 3 meses. Si baja, es momento de lanzar una oferta a tus mejores clientes.' },
+      { title: 'Importar', desc: '¿Ya tienes clientes en un CSV? Cárgalos en masa con una sola acción.', tip: 'Importa tu cartera anterior y recupera clientes inactivos: reactivar cuesta menos que conseguir uno nuevo.' }
     ]
   },
   common: {
@@ -416,14 +416,14 @@ const en: Translations = {
     noMostrar: "Don't show again",
     reintentar: 'Already seen this',
     pasos: [
-      { title: 'Dashboard', desc: 'Your day at a glance: KPIs, monthly invoicing and collections, pending tasks and today\'s events in a single view.' },
-      { title: 'Clients', desc: 'Your portfolio: monthly retainer, services and each client\'s last payment. Record collections right from here.' },
-      { title: 'Projects', desc: 'Organize your work on a board: statuses (pending, in progress, completed), priorities and tasks.' },
-      { title: 'Team', desc: 'Your collaborators, their rates and invitations. Centralize who does what and what they charge.' },
-      { title: 'Calendar', desc: 'Schedule events, reminders and meetings. Connect Google Calendar to have everything in one place.' },
-      { title: 'Expenses', desc: 'Record every expense by category (production, ads, tools) so your margin is real.' },
-      { title: 'Reports', desc: 'Income vs expenses, collections, top expenses and monthly trend. Decide with data, not intuition.' },
-      { title: 'Import', desc: 'Already have clients in a CSV? Bulk-load them with a single action.' }
+      { title: 'Dashboard', desc: 'Your day at a glance: KPIs, monthly invoicing and collections, pending tasks and today\'s events in a single view.', tip: 'Watch your "Net profit" weekly. It\'s the clearest signal of whether your business is growing or just billing.' },
+      { title: 'Clients', desc: 'Your portfolio: monthly retainer, services and each client\'s last payment. Record collections right from here.', tip: 'Spot your top 20% and offer them a retained plan. Retaining clients is the cheapest way to grow.' },
+      { title: 'Projects', desc: 'Organize your work on a board: statuses (pending, in progress, completed), priorities and tasks.', tip: 'A "completed" project delivered on time is the best advertising there is. Use it as a success story.' },
+      { title: 'Team', desc: 'Your collaborators, their rates and invitations. Centralize who does what and what they charge.', tip: 'Compare what your team costs vs what you bill: that\'s how you price offers without killing your margin.' },
+      { title: 'Calendar', desc: 'Schedule events, reminders and meetings. Connect Google Calendar to have everything in one place.', tip: 'Schedule a "payment reminder" 24h before each meeting. Billing on time keeps clients happy.' },
+      { title: 'Expenses', desc: 'Record every expense by category (production, ads, tools) so your margin is real.', tip: 'Pass your ad spend on to the client: transfer that cost and keep your margin healthy.' },
+      { title: 'Reports', desc: 'Income vs expenses, collections, top expenses and monthly trend. Decide with data, not intuition.', tip: 'Check the 3-month revenue trend. If it drops, run an offer to your best clients.' },
+      { title: 'Import', desc: 'Already have clients in a CSV? Bulk-load them with a single action.', tip: 'Import your past portfolio and reactivate inactive clients: bringing one back costs less than finding a new one.' }
     ]
   },
   common: {

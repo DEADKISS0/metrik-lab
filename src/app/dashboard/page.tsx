@@ -8,6 +8,8 @@ import { useFetch } from '@/hooks/use-fetch'
 import type { CalendarioEvento } from '@/lib/types'
 import { formatCurrency, formatDateTime, toLocalDateStr } from '@/lib/utils'
 import { StatCard } from '@/components/shared/stat-card'
+import { Reveal } from '@/components/shared/reveal'
+import { AnimatedNumber } from '@/components/shared/animated-number'
 import { LogoMark } from '@/components/brand/logo-mark'
 import { Skeleton } from '@/components/ui/skeleton'
 import { WidgetPicker } from '@/components/shared/widget-picker'
@@ -233,7 +235,7 @@ export default function DashboardPage() {
               <h1 className="text-2xl md:text-3xl font-display font-bold tracking-tight text-gradient" suppressHydrationWarning>
                 {getGreeting(locale)}{displayName ? `, ${displayName}` : ''}
               </h1>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="text-muted-foreground mt-1 text-sm" suppressHydrationWarning>
                 {user?.email ?? t.dashboard.subtitulo}
               </p>
             </div>
@@ -259,33 +261,36 @@ export default function DashboardPage() {
           ))}
         </div>
       ) : kpiItems.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style={{ perspective: 800 }}>
+        <Reveal className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {kpiItems.map((w, idx) => {
-            let value = '0', icon = DollarSign, iconClassName = 'bg-primary/15 [&_svg]:text-primary', title = w.label as string
-            if (w.key === 'facturacion') { value = formatCurrency(data?.facturacion ?? 0); icon = DollarSign; iconClassName = 'bg-primary/15 [&_svg]:text-primary'; title = t.dashboard.facturacionMes }
-            if (w.key === 'cobrado') { value = formatCurrency(data?.cobradoMes ?? 0); icon = CheckCircle2; iconClassName = 'bg-success/15 [&_svg]:text-success'; title = t.dashboard.cobradoMes }
-            if (w.key === 'gastos') { value = formatCurrency(data?.gastosMes ?? 0); icon = TrendingUp; iconClassName = 'bg-destructive/15 [&_svg]:text-destructive'; title = t.dashboard.gastosMes }
-            if (w.key === 'utilidad') { value = formatCurrency(data?.utilidad ?? 0); icon = DollarSign; title = t.dashboard.utilidadNeta }
-            if (w.key === 'proyectos') { value = String(data?.proyectosActivos ?? 0); icon = FolderKanban; title = t.dashboard.proyectosActivos }
+            let rawValue = 0, icon = DollarSign, iconClassName = 'bg-primary/15 [&_svg]:text-primary', title = w.label as string
+            if (w.key === 'facturacion') { rawValue = data?.facturacion ?? 0; icon = DollarSign; iconClassName = 'bg-primary/15 [&_svg]:text-primary'; title = t.dashboard.facturacionMes }
+            if (w.key === 'cobrado') { rawValue = data?.cobradoMes ?? 0; icon = CheckCircle2; iconClassName = 'bg-success/15 [&_svg]:text-success'; title = t.dashboard.cobradoMes }
+            if (w.key === 'gastos') { rawValue = data?.gastosMes ?? 0; icon = TrendingUp; iconClassName = 'bg-destructive/15 [&_svg]:text-destructive'; title = t.dashboard.gastosMes }
+            if (w.key === 'utilidad') { rawValue = data?.utilidad ?? 0; icon = DollarSign; title = t.dashboard.utilidadNeta }
+            if (w.key === 'proyectos') { rawValue = data?.proyectosActivos ?? 0; icon = FolderKanban; title = t.dashboard.proyectosActivos }
+            const isMoneda = w.key !== 'proyectos'
             return (
               <StatCard
                 key={w.key}
                 title={title}
-                value={value}
+                value={isMoneda ? formatCurrency(rawValue) : String(rawValue)}
                 icon={icon}
                 delay={idx * 60}
                 iconClassName={iconClassName}
+                rawValue={rawValue}
+                format={isMoneda ? formatCurrency : (v) => String(Math.round(v))}
               />
             )
           })}
-        </div>
+        </Reveal>
       ) : null}
 
       {/* Chart widgets */}
       {!loading && enabled.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Reveal className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {on('grafico_ingresos') && (
-            <div className="glass-panel rounded-2xl p-5 sm:p-6 lg:col-span-2 group/chart transition-colors hover:border-primary/30">
+            <div className="glass-panel glass-panel-hover card-lift rounded-2xl p-5 sm:p-6 lg:col-span-2 group/chart">
               <h2 className="text-base font-semibold flex items-center gap-2 mb-4">
                 <BarChart3 className="h-5 w-5 text-primary" />
                 Ingresos vs gastos
@@ -306,7 +311,7 @@ export default function DashboardPage() {
           )}
 
           {on('grafico_clientes') && (
-            <div className="glass-panel rounded-2xl p-5 sm:p-6 group/chart transition-colors hover:border-primary/30">
+            <div className="glass-panel glass-panel-hover card-lift rounded-2xl p-5 sm:p-6 group/chart">
               <h2 className="text-base font-semibold flex items-center gap-2 mb-4">
                 <Trophy className="h-5 w-5 text-primary" />
                 Top clientes
@@ -320,7 +325,7 @@ export default function DashboardPage() {
           )}
 
           {on('grafico_estado') && (
-            <div className="glass-panel rounded-2xl p-5 sm:p-6 group/chart transition-colors hover:border-primary/30">
+            <div className="glass-panel glass-panel-hover card-lift rounded-2xl p-5 sm:p-6 group/chart">
               <h2 className="text-base font-semibold flex items-center gap-2 mb-4">
                 <PieChart className="h-5 w-5 text-primary" />
                 Proyectos por estado
@@ -332,14 +337,14 @@ export default function DashboardPage() {
               )}
             </div>
           )}
-        </div>
+        </Reveal>
       )}
 
       {/* Tasks + Events */}
       {(on('tareas') || on('eventos')) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Reveal className="grid grid-cols-1 lg:grid-cols-2 gap-6" y={26} delay={80}>
           {on('tareas') && (
-            <div className="glass-panel rounded-2xl p-5">
+            <div className="glass-panel glass-panel-hover card-lift rounded-2xl p-5">
               <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
                 <CheckCircle2 className="h-5 w-5 text-primary" />
                 {t.dashboard.proximasTareas}
@@ -371,7 +376,7 @@ export default function DashboardPage() {
           )}
 
           {on('eventos') && (
-            <div className="glass-panel rounded-2xl p-5">
+            <div className="glass-panel glass-panel-hover card-lift rounded-2xl p-5">
               <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
                 <Calendar className="h-5 w-5 text-primary" />
                 {t.dashboard.eventosHoy}
@@ -406,7 +411,7 @@ export default function DashboardPage() {
               )}
             </div>
           )}
-        </div>
+        </Reveal>
       )}
     </div>
   )
