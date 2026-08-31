@@ -70,7 +70,7 @@ function applyBrandColor(hex: string) {
 }
 
 export function PersonalizationProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const supabase = createClient()
   const [state, setState] = useState<Personalization>(DEFAULTS)
   const [loading, setLoading] = useState(true)
@@ -81,6 +81,12 @@ export function PersonalizationProvider({ children }: { children: ReactNode }) {
   const [onboardingOpen, setOnboardingOpen] = useState(false)
 
   useEffect(() => {
+    // Don't resolve `ready` until auth has confirmed whether there's a session.
+    // Otherwise we'd flip `ready` with defaults (onboarded=false) during the brief
+    // window when AuthContext is still loading, which would flash the onboarding
+    // quiz for users who have already onboarded.
+    if (authLoading) return
+
     let active = true
     void (async () => {
       if (!user?.id) {
@@ -117,7 +123,7 @@ export function PersonalizationProvider({ children }: { children: ReactNode }) {
       active = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id])
+  }, [user?.id, authLoading])
 
   const save = useCallback(
     async (patch: Partial<Personalization>) => {
