@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { useFetch } from '@/hooks/use-fetch'
 import type { Cliente, ProyectoEstado, ProyectoPrioridad, ProyectoWithCliente } from '@/lib/types'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -21,7 +21,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { FolderKanban, Pencil, Trash2 } from 'lucide-react'
+import { FolderKanban, Pencil, Trash2, CircleDollarSign, Clock } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const COLUMNAS: { id: ProyectoEstado; labelKey: 'pendiente' | 'enProgreso' | 'revision' | 'completado' }[] = [
@@ -53,6 +53,9 @@ type FormState = {
   prioridad: ProyectoPrioridad
   fecha_inicio: string
   fecha_fin: string
+  presupuesto: string
+  horas_estimadas: string
+  horas_reales: string
 }
 
 const emptyForm: FormState = {
@@ -63,6 +66,15 @@ const emptyForm: FormState = {
   prioridad: 'media',
   fecha_inicio: '',
   fecha_fin: '',
+  presupuesto: '',
+  horas_estimadas: '',
+  horas_reales: '',
+}
+
+function numOrNull(v: string): number | null {
+  if (!v.trim()) return null
+  const n = Number(v)
+  return Number.isFinite(n) && n >= 0 ? n : null
 }
 
 export default function ProyectosPage() {
@@ -118,6 +130,9 @@ const fetcher = useCallback(async () => {
       prioridad: proyecto.prioridad,
       fecha_inicio: proyecto.fecha_inicio ?? '',
       fecha_fin: proyecto.fecha_fin ?? '',
+      presupuesto: proyecto.presupuesto != null ? String(proyecto.presupuesto) : '',
+      horas_estimadas: proyecto.horas_estimadas != null ? String(proyecto.horas_estimadas) : '',
+      horas_reales: proyecto.horas_reales != null ? String(proyecto.horas_reales) : '',
     })
     setDialogOpen(true)
   }
@@ -126,6 +141,13 @@ const fetcher = useCallback(async () => {
     if (!user?.id || !form.titulo.trim()) return
     if (form.fecha_inicio && form.fecha_fin && form.fecha_fin < form.fecha_inicio) {
       toast.error(t.proyectos.fechasInvalidas)
+      return
+    }
+    const presupuesto = numOrNull(form.presupuesto)
+    const horas_estimadas = numOrNull(form.horas_estimadas)
+    const horas_reales = numOrNull(form.horas_reales)
+    if (presupuesto === null && form.presupuesto.trim() && form.presupuesto.trim() !== '') {
+      toast.error(t.proyectos.presupuestoInvalido)
       return
     }
     setSaving(true)
@@ -138,6 +160,9 @@ const fetcher = useCallback(async () => {
         prioridad: form.prioridad,
         fecha_inicio: form.fecha_inicio || null,
         fecha_fin: form.fecha_fin || null,
+        presupuesto,
+        horas_estimadas,
+        horas_reales,
       }
 
       if (editing) {
@@ -240,8 +265,12 @@ const fetcher = useCallback(async () => {
                   {columnProjects.length === 0 ? (
                     <p className="text-xs text-muted-foreground text-center py-8">{t.common.sinResultados}</p>
                   ) : (
-                    columnProjects.map((proyecto) => (
-                      <div key={proyecto.id} className="glass-panel rounded-xl p-3 group hover:ring-1 hover:ring-primary/30 transition-all">
+                    columnProjects.map((proyecto) => {
+                      const est = numOrNull(String(proyecto.horas_estimadas ?? '')) ?? 0
+                      const real = numOrNull(String(proyecto.horas_reales ?? '')) ?? 0
+                      const progreso = proyecto.estado === 'completado' ? 100 : est > 0 ? Math.min(100, Math.round((real / est) * 100)) : 0
+                      return (
+                      <div key={proyecto.id} className="glass-panel rounded-xl p-3 group hover:ring-1 hover:ring-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-200">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium truncate">{proyecto.titulo}</p>
@@ -268,7 +297,24 @@ const fetcher = useCallback(async () => {
                           {proyecto.fecha_fin && (
                             <span className="text-[10px] text-muted-foreground font-mono">{formatDate(proyecto.fecha_fin)}</span>
                           )}
+                          {proyecto.presupuesto != null && (
+                            <span className="ml-auto flex items-center gap-1 text-[10px] font-mono text-muted-foreground">
+                              <CircleDollarSign className="h-3 w-3" />
+                              {formatCurrency(proyecto.presupuesto)}
+                            </span>
+                          )}
                         </div>
+                        {est > 0 && (
+                          <div className="mb-2 flex items-center gap-2">
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted/40">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 transition-all duration-500"
+                                style={{ width: `${progreso}%` }}
+                              />
+                            </div>
+                            <span className="text-[10px] font-mono text-muted-foreground">{progreso}%</span>
+                          </div>
+                        )}
                         <Select value={proyecto.estado} onValueChange={(v) => handleEstadoChange(proyecto.id, v as ProyectoEstado)}>
                           <SelectTrigger className="h-8 text-xs">
                             <SelectValue />
@@ -280,7 +326,8 @@ const fetcher = useCallback(async () => {
                           </SelectContent>
                         </Select>
                       </div>
-                    ))
+                      )
+                    })
                   )}
                 </div>
               </div>
@@ -297,7 +344,14 @@ const fetcher = useCallback(async () => {
           <div className="space-y-4 py-2 max-h-[60vh] overflow-y-auto">
             <div className="space-y-2">
               <Label>{t.proyectos.titulo_label}</Label>
-              <Input value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
+              <Input
+                value={form.titulo}
+                onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+                className={form.titulo.trim() ? (editing ? '' : '') : 'border-destructive/50 focus-visible:ring-destructive/30'}
+              />
+              {!form.titulo.trim() && (
+                <p className="text-xs text-destructive">{t.proyectos.tituloRequerido}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>{t.proyectos.descripcion}</Label>
@@ -348,6 +402,60 @@ const fetcher = useCallback(async () => {
               <div className="space-y-2">
                 <Label>{t.proyectos.fechaFin}</Label>
                 <Input type="date" value={form.fecha_fin} onChange={(e) => setForm({ ...form, fecha_fin: e.target.value })} />
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-border/50 bg-muted/20 p-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <CircleDollarSign className="h-4 w-4 text-primary" />
+                {t.proyectos.presupuestoSeccion}
+              </p>
+              <div className="space-y-2">
+                <Label>{t.proyectos.presupuesto}</Label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    value={form.presupuesto}
+                    onChange={(e) => setForm({ ...form, presupuesto: e.target.value })}
+                    className="pl-7"
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t.proyectos.horasEstimadas}</Label>
+                  <div className="relative">
+                    <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      value={form.horas_estimadas}
+                      onChange={(e) => setForm({ ...form, horas_estimadas: e.target.value })}
+                      className="pl-9"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>{t.proyectos.horasReales}</Label>
+                  <div className="relative">
+                    <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      value={form.horas_reales}
+                      onChange={(e) => setForm({ ...form, horas_reales: e.target.value })}
+                      className="pl-9"
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>

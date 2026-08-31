@@ -6,9 +6,10 @@ import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { getInitials } from '@/lib/utils'
-import { Globe, Bell, LogOut, Settings } from 'lucide-react'
+import { Globe, Bell, LogOut, Settings, Menu } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect, useRef } from 'react'
+import { useSidebar } from '@/contexts/SidebarContext'
 
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -28,6 +29,7 @@ export function Topbar() {
   const { user } = useAuth()
   const router = useRouter()
   const supabase = createClient()
+  const { setMobileOpen } = useSidebar()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -49,15 +51,24 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/55 backdrop-blur-xl flex items-center justify-between px-6 shrink-0">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="hidden sm:flex flex-col min-w-0">
-          <h1 className="font-display text-xl font-bold tracking-tight truncate">{pageTitle}</h1>
-          <div className="hairline w-24 mt-1 opacity-70" />
+    <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/55 backdrop-blur-xl flex items-center justify-between gap-3 px-4 sm:px-6 shrink-0">
+      <div className="flex items-center gap-2 min-w-0">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="lg:hidden h-9 w-9 shrink-0 focus-ring"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Abrir menú"
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+        <div className="flex flex-col min-w-0">
+          <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight truncate">{pageTitle}</h1>
+          <div className="hairline w-20 sm:w-24 mt-1 opacity-70" />
         </div>
       </div>
 
-      <div className="flex items-center gap-2 ml-auto">
+      <div className="flex items-center gap-1.5 sm:gap-2 ml-auto shrink-0">
         <Button
           variant="ghost"
           size="icon"
@@ -66,7 +77,7 @@ export function Topbar() {
           className="h-9 w-9 focus-ring"
         >
           <Globe className="h-4 w-4" />
-          <span className="text-xs font-mono ml-0.5">{locale.toUpperCase()}</span>
+          <span className="text-xs font-mono ml-0.5 hidden sm:inline">{locale.toUpperCase()}</span>
         </Button>
 
         <Button variant="ghost" size="icon" className="h-9 w-9 relative focus-ring">

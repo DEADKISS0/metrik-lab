@@ -19,7 +19,7 @@ export interface Translations {
     activo: string; inactivo: string; sinClientes: string; crearPrimerCliente: string
     detalle: string; gastos: string; proyectos: string; historial: string
     confirmarEliminar: string; eliminado: string; creado: string; actualizado: string
-    pagoInvalido: string; duplicado: string
+    pagoInvalido: string; duplicado: string; nombreRequerido: string
     registrarPago: string; ultimoPago: string; sinPagos: string; pagoRegistrado: string
   }
   proyectos: {
@@ -30,6 +30,7 @@ export interface Translations {
     revision: string; completado: string; baja: string; media: string; alta: string; urgente: string
     sinProyectos: string; crearPrimerProyecto: string; tareas: string; nuevaTarea: string
     arrastrarMover: string; confirmarEliminar: string; fechasInvalidas: string
+    tituloRequerido: string; presupuestoSeccion: string; presupuesto: string; presupuestoInvalido: string
   }
   calendario: {
     titulo: string; subtitulo: string; conectarGoogle: string; desconectarGoogle: string
@@ -135,6 +136,7 @@ const es: Translations = {
     detalle: 'Detalle', gastos: 'Gastos', proyectos: 'Proyectos', historial: 'Historial',
     confirmarEliminar: '¿Eliminar este cliente?', eliminado: 'Cliente eliminado',
     pagoInvalido: 'El pago mensual no puede ser negativo', duplicado: 'Ya existe un cliente con ese nombre',
+    nombreRequerido: 'Escribe el nombre del cliente',
     registrarPago: 'Registrar pago', ultimoPago: 'Último pago', sinPagos: 'Sin pagos', pagoRegistrado: 'Pago registrado',
     creado: 'Cliente creado', actualizado: 'Cliente actualizado'
   },
@@ -150,7 +152,11 @@ const es: Translations = {
     sinProyectos: 'Aún no tienes proyectos', crearPrimerProyecto: 'Crea tu primer proyecto',
     tareas: 'Tareas', nuevaTarea: 'Nueva tarea',
     arrastrarMover: 'Arrastra para mover', confirmarEliminar: '¿Eliminar este proyecto?',
-    fechasInvalidas: 'La fecha de fin no puede ser anterior al inicio'
+    fechasInvalidas: 'La fecha de fin no puede ser anterior al inicio',
+    tituloRequerido: 'Escribe un título para continuar',
+    presupuestoSeccion: 'Presupuesto y tiempos',
+    presupuesto: 'Presupuesto ($)',
+    presupuestoInvalido: 'El presupuesto debe ser un número válido'
   },
   calendario: {
     titulo: 'Calendario', subtitulo: 'Organiza tu tiempo y eventos',
@@ -296,6 +302,7 @@ const en: Translations = {
     detalle: 'Details', gastos: 'Expenses', proyectos: 'Projects', historial: 'History',
     confirmarEliminar: 'Delete this client?', eliminado: 'Client deleted',
     pagoInvalido: 'Monthly payment cannot be negative', duplicado: 'A client with that name already exists',
+    nombreRequerido: 'Write the client name',
     registrarPago: 'Record payment', ultimoPago: 'Last payment', sinPagos: 'No payments', pagoRegistrado: 'Payment recorded',
     creado: 'Client created', actualizado: 'Client updated'
   },
@@ -311,7 +318,11 @@ const en: Translations = {
     sinProyectos: 'No projects yet', crearPrimerProyecto: 'Create your first project',
     tareas: 'Tasks', nuevaTarea: 'New task',
     arrastrarMover: 'Drag to move', confirmarEliminar: 'Delete this project?',
-    fechasInvalidas: 'End date cannot be before start date'
+    fechasInvalidas: 'End date cannot be before start date',
+    tituloRequerido: 'Write a title to continue',
+    presupuestoSeccion: 'Budget and time',
+    presupuesto: 'Budget ($)',
+    presupuestoInvalido: 'Budget must be a valid number'
   },
   calendario: {
     titulo: 'Calendar', subtitulo: 'Organize your time and events',

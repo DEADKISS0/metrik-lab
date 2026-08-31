@@ -1,48 +1,144 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { usePersonalization, type PerfilTipo } from '@/contexts/PersonalizationContext'
 import { useTour, WELCOME_KEY } from '@/contexts/TourContext'
+import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/contexts/AuthContext'
 import {
   BRAND_ICONS, BRAND_ICON_NAMES, BRAND_ICON_KEYS, type BrandIconKey,
 } from '@/components/brand/brand-icons'
 import { LogoMark } from '@/components/brand/logo-mark'
-import { Check, ChevronLeft, ChevronRight, Paintbrush, Sparkle } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Paintbrush, Sparkle, Mail, Calendar } from 'lucide-react'
 
 const TIPOS: { key: PerfilTipo; label: string; desc: string; emoji: string }[] = [
-  { key: 'persona', label: 'Soy una persona', desc: 'Uso Metrik·Lab para organizar mis propios proyectos y clientes.', emoji: '🙋' },
-  { key: 'emprendedor', label: 'Soy emprendedor/a', desc: 'Estoy lanzando / llevando mi propio negocio y necesito orden.', emoji: '🚀' },
-  { key: 'agencia_pequena', label: 'Agencia pequeña', desc: 'Tengo un equipo de 2-10 y varios clientes a la vez.', emoji: '🎛️' },
-  { key: 'empresa', label: 'Empresa', desc: 'Necesito control de proyectos, finanzas y equipo a escala.', emoji: '🏢' },
+  { key: 'persona', label: 'Soy una persona', desc: 'Organizo mis propios proyectos y clientes.', emoji: '🙋' },
+  { key: 'emprendedor', label: 'Soy emprendedor/a', desc: 'Llevo mi negocio y necesito orden y métricas.', emoji: '🚀' },
+  { key: 'agencia_pequena', label: 'Agencia pequeña', desc: 'Tengo un equipo de 2-10 y varios clientes.', emoji: '🎛️' },
+  { key: 'empresa', label: 'Empresa', desc: 'Controlo proyectos, finanzas y equipo a escala.', emoji: '🏢' },
 ]
 
 const PRESET_COLORS = ['#7c5cff', '#22d3ee', '#e879f9', '#f59e0b', '#ec5f69', '#34d399', '#60a5fa', '#f97316']
 const CAMPO_LIBRE = 'CAMPO_LIBRE'
 
+// Options for the identity (Fase 1) extra steps.
+const SERVICIOS_OPCIONES = [
+  { key: 'diseno', label: 'Diseño' },
+  { key: 'foto_video', label: 'Foto / Video' },
+  { key: 'web', label: 'Desarrollo web' },
+  { key: 'marketing', label: 'Marketing / Pauta' },
+  { key: 'social', label: 'Redes sociales' },
+  { key: 'consultoria', label: 'Consultoría' },
+  { key: 'copy', label: 'Copywriting' },
+  { key: 'edicion', label: 'Edición / Post' },
+]
+
+const EQUIPOS = [
+  { key: 'solo', label: 'Solo yo' },
+  { key: 'pareja', label: 'Somos 2' },
+  { key: 'pequeno', label: '3 - 5 personas' },
+  { key: 'mediano', label: '6 - 15 personas' },
+  { key: 'grande', label: '+15 personas' },
+]
+
+const OBJETIVOS_OPCIONES = [
+  { key: 'crecer', label: 'Crecer clientes' },
+  { key: 'organizar', label: 'Organizarme' },
+  { key: 'rentabilidad', label: 'Mejorar rentabilidad' },
+  { key: 'cobrar', label: 'Cobrar a tiempo' },
+  { key: 'equipo', label: 'Manejar mi equipo' },
+  { key: 'facturar', label: 'Facturar más' },
+]
+
 export function OnboardingQuestionnaire() {
   const { ready, onboarded, save, previewColor } = usePersonalization()
   const tour = useTour()
+  const { user } = useAuth()
+  const supabase = createClient()
   const [step, setStep] = useState(0)
-  // keep a local draft; committed on finish
+  const [saving, setSaving] = useState(false)
+
+  // Identity draft that is progressively persisted so nothing is lost.
   const [perfil_tipo, setPerfilTipo] = useState<PerfilTipo>('persona')
   const [negocio_nombre, setNegocioNombre] = useState('')
   const [negocio_desc, setNegocioDesc] = useState('')
+  const [servicios, setServicios] = useState<string[]>([])
+  const [equipo_size, setEquipoSize] = useState('solo')
+  const [objetivos, setObjetivos] = useState<string[]>([])
+  const [google_email, setGoogleEmail] = useState('')
   const [color_primario, setColorPrimario] = useState('#7c5cff')
   const [color_libre, setColorLibre] = useState('')
   const [marca_icono, setMarcaIcono] = useState<BrandIconKey>('pulse')
-  const [saving, setSaving] = useState(false)
+
+  // Restore any saved progress from a previous, interrupted run (per user).
+  const restored = useRef(false)
+  useEffect(() => {
+    if (!user?.id || restored.current) return
+    restored.current = true
+    void (async () => {
+      const { data, error } = await supabase
+        .from('onboarding_progreso')
+        .select('paso_actual, datos')
+        .eq('owner_id', user.id)
+        .maybeSingle()
+      if (error || !data) return
+      const d = (data.datos ?? {}) as Record<string, unknown>
+      setStep(typeof data.paso_actual === 'number' ? data.paso_actual : 0)
+      if (d.perfil_tipo) setPerfilTipo(d.perfil_tipo as PerfilTipo)
+      if (d.negocio_nombre) setNegocioNombre(d.negocio_nombre as string)
+      if (d.negocio_desc) setNegocioDesc(d.negocio_desc as string)
+      if (Array.isArray(d.servicios)) setServicios(d.servicios as string[])
+      if (d.equipo_size) setEquipoSize(d.equipo_size as string)
+      if (Array.isArray(d.objetivos)) setObjetivos(d.objetivos as string[])
+      if (d.google_email) setGoogleEmail(d.google_email as string)
+      if (d.color) setColorPrimario(d.color as string)
+      if (d.marca_icono) setMarcaIcono(d.marca_icono as BrandIconKey)
+    })()
+  }, [user?.id, supabase])
+
+  // Pre-fill the Google email from an OAuth (gmail) login — default "tester".
+  useEffect(() => {
+    const em = user?.email ?? ''
+    if (em && /@gmail\.com$/i.test(em)) setGoogleEmail(em)
+  }, [user?.email])
 
   const visible = ready && !onboarded
 
   const colorEfectivo = color_libre && color_libre !== CAMPO_LIBRE ? color_libre : color_primario
 
   const steps = useMemo(
-    () => ['Tu perfil', 'Tu negocio', 'Tu color', 'Tu ícono', 'Listo'],
+    () => ['Tu perfil', 'Tu negocio', 'Tus servicios', 'Tu equipo', 'Tus objetivos', 'Tu Google', 'Tu color', 'Tu ícono', 'Listo'],
     []
   )
+
+  // Persist the current draft (progress) to onboarding_progreso so a close doesn't lose it.
+  const persistDraft = async (nextStep: number) => {
+    if (!user?.id) return
+    const datos = {
+      perfil_tipo,
+      negocio_nombre,
+      negocio_desc,
+      servicios,
+      equipo_size,
+      objetivos,
+      google_email,
+      color: colorEfectivo,
+      marca_icono,
+    }
+    await supabase.from('onboarding_progreso').upsert(
+      { owner_id: user.id, fase: 'identidad', paso_actual: nextStep, datos, completado: false, updated_at: new Date().toISOString() },
+      { onConflict: 'owner_id' }
+    )
+  }
+
+  const go = (s: number) => {
+    const clamped = Math.max(0, Math.min(steps.length - 1, s))
+    setStep(clamped)
+    void persistDraft(clamped)
+  }
 
   if (!visible) return null
 
@@ -54,11 +150,38 @@ export function OnboardingQuestionnaire() {
     if (step === 1) return negocio_nombre.trim().length > 0
     if (step === 2) return true
     if (step === 3) return true
+    if (step === 4) return true
+    if (step === 5) return true
+    if (step === 6) return true
+    if (step === 7) return true
     return true
   })()
 
+  const toggleIn = (list: string[], set: React.Dispatch<React.SetStateAction<string[]>>, key: string) => {
+    set(list.includes(key) ? list.filter((k) => k !== key) : [...list, key])
+  }
+
   const finish = async () => {
+    if (!user?.id) return
     setSaving(true)
+    const { error } = await supabase.from('profiles').update({
+      perfil_tipo,
+      negocio_nombre: negocio_nombre.trim(),
+      negocio_desc: negocio_desc.trim() || null,
+      servicios,
+      equipo_size,
+      objetivos,
+      google_email: google_email.trim() || null,
+      color_primario: colorEfectivo,
+      marca_icono,
+      onboarded: true,
+    }).eq('id', user.id)
+    await supabase.from('onboarding_progreso').upsert(
+      { owner_id: user.id, fase: 'identidad', paso_actual: steps.length - 1, datos: {}, completado: true, updated_at: new Date().toISOString() },
+      { onConflict: 'owner_id' }
+    )
+    void error
+    // Apply the chosen brand color to the live theme.
     await save({
       perfil_tipo,
       negocio_nombre: negocio_nombre.trim(),
@@ -67,12 +190,9 @@ export function OnboardingQuestionnaire() {
       marca_icono,
       onboarded: true,
     })
-    // First-run only: hand off to the guided help tour right as the quiz closes,
-    // so the tour opens on top (the questionnaire unmounts are final).
+    // First-run only: hand off to the guided tour right as the quiz closes.
     let seen = false
-    try {
-      seen = localStorage.getItem(WELCOME_KEY) === '1'
-    } catch { /* noop */ }
+    try { seen = localStorage.getItem(WELCOME_KEY) === '1' } catch { /* noop */ }
     if (!seen) tour.open()
     setSaving(false)
   }
@@ -81,6 +201,16 @@ export function OnboardingQuestionnaire() {
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-md" aria-hidden />
       <div className="relative w-full max-w-lg overflow-hidden rounded-3xl bg-white dark:bg-[#12101c] shadow-2xl ring-1 ring-slate-900/5 dark:ring-white/10 animate-scale-in">
+        {/* skip / close so the app is never blocked */}
+        <button
+          type="button"
+          onClick={() => { setStep(steps.length - 1); void persistDraft(steps.length - 1) }}
+          className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+          title="Omitir el cuestionario por ahora"
+        >
+          Omitir
+        </button>
+
         {/* progress bar */}
         <div className="h-1 w-full bg-slate-200 dark:bg-white/10">
           <div
@@ -89,7 +219,7 @@ export function OnboardingQuestionnaire() {
           />
         </div>
 
-        <div className="p-6 sm:p-8">
+        <div className="p-6 sm:p-8 max-h-[88vh] overflow-y-auto">
           {/* header */}
           <div className="mb-6 flex items-center gap-3">
             <div className="rounded-2xl bg-gradient-to-br from-white/70 to-white/30 dark:from-white/10 dark:to-transparent p-1.5 ring-1 ring-slate-900/5 dark:ring-white/10">
@@ -102,9 +232,13 @@ export function OnboardingQuestionnaire() {
               <h2 className={cn('text-lg font-bold', hero)}>
                 {step === 0 && 'Cuéntanos quién eres'}
                 {step === 1 && '¿Cómo se llama tu negocio?'}
-                {step === 2 && 'Elige tu color'}
-                {step === 3 && 'Tu sello de marca'}
-                {step === 4 && '¡Todo listo!'}
+                {step === 2 && '¿Qué servicios ofreces?'}
+                {step === 3 && '¿Cuántos son en tu equipo?'}
+                {step === 4 && '¿Qué quieres lograr?'}
+                {step === 5 && 'Conecta tu Google'}
+                {step === 6 && 'Elige tu color'}
+                {step === 7 && 'Tu sello de marca'}
+                {step === 8 && '¡Todo listo!'}
               </h2>
             </div>
           </div>
@@ -137,7 +271,7 @@ export function OnboardingQuestionnaire() {
             </div>
           )}
 
-          {/* ---- STEP 1: business name / what u do ---- */}
+          {/* ---- STEP 1: business name + what u do ---- */}
           {step === 1 && (
             <div className="space-y-4 animate-fade-in">
               <div>
@@ -161,8 +295,118 @@ export function OnboardingQuestionnaire() {
             </div>
           )}
 
-          {/* ---- STEP 2: brand color ---- */}
+          {/* ---- STEP 2: services (multi-select) ---- */}
           {step === 2 && (
+            <div className="animate-fade-in">
+              <p className={cn('mb-4 text-sm', sub)}>Marca todos los que apliquen. Luego puedes ajustarlos en Configuración.</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {SERVICIOS_OPCIONES.map((s) => {
+                  const active = servicios.includes(s.key)
+                  return (
+                    <button
+                      key={s.key}
+                      onClick={() => toggleIn(servicios, setServicios, s.key)}
+                      className={cn(
+                        'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition-all cursor-pointer',
+                        active
+                          ? 'border-[var(--primary)] bg-[var(--accent)] font-medium text-[var(--primary)]'
+                          : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
+                      )}
+                    >
+                      {s.label}
+                      {active && <Check className="h-4 w-4 shrink-0" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ---- STEP 3: team size ---- */}
+          {step === 3 && (
+            <div className="space-y-2.5 animate-fade-in">
+              {EQUIPOS.map((e) => {
+                const active = equipo_size === e.key
+                return (
+                  <button
+                    key={e.key}
+                    onClick={() => setEquipoSize(e.key)}
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all cursor-pointer',
+                      active
+                        ? 'border-[var(--primary)] bg-[var(--accent)] ring-2 ring-[var(--primary)]/30'
+                        : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+                    )}
+                  >
+                    <span className={cn('text-sm font-medium', hero)}>{e.label}</span>
+                    {active && <Check className="h-4 w-4 shrink-0 text-[var(--primary)]" />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* ---- STEP 4: objectives (multi-select) ---- */}
+          {step === 4 && (
+            <div className="animate-fade-in">
+              <p className={cn('mb-4 text-sm', sub)}>¿Qué es lo que más quieres conseguir con Metrik·Lab?</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {OBJETIVOS_OPCIONES.map((o) => {
+                  const active = objetivos.includes(o.key)
+                  return (
+                    <button
+                      key={o.key}
+                      onClick={() => toggleIn(objetivos, setObjetivos, o.key)}
+                      className={cn(
+                        'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition-all cursor-pointer',
+                        active
+                          ? 'border-[var(--primary)] bg-[var(--accent)] font-medium text-[var(--primary)]'
+                          : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
+                      )}
+                    >
+                      {o.label}
+                      {active && <Check className="h-4 w-4 shrink-0" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ---- STEP 5: Google ---- */}
+          {step === 5 && (
+            <div className="space-y-4 animate-fade-in">
+              <p className={cn('text-sm', sub)}>
+                Nuestro calendario se sincroniza con Google. Si iniciaste sesión con un Gmail, ya lo detectamos.
+              </p>
+              <div>
+                <label className={cn('mb-1.5 block text-sm font-medium', hero)}>Correo de Google para tu calendario</label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    type="email"
+                    value={google_email}
+                    onChange={(e) => setGoogleEmail(e.target.value)}
+                    placeholder="tucorreo@gmail.com"
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+              <a
+                href="/auth/google-calendar"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 px-4 py-2.5 text-sm font-medium transition-all hover:bg-slate-100 dark:hover:bg-white/5"
+              >
+                <Calendar className="h-4 w-4" />
+                Conectar Google Calendar
+              </a>
+              <p className={cn('text-xs', sub)}>
+                Te pediremos permiso una sola vez. Podrás ver todos tus eventos de Google en el Calendario.
+              </p>
+            </div>
+          )}
+
+          {/* ---- STEP 6: brand color ---- */}
+          {step === 6 && (
             <div className="animate-fade-in">
               <p className={cn('mb-4 text-sm', sub)}>
                 Metrik·Lab se teñirá con este color: botones, gráficos y detalles.
@@ -207,8 +451,8 @@ export function OnboardingQuestionnaire() {
             </div>
           )}
 
-          {/* ---- STEP 3: brand icon ---- */}
-          {step === 3 && (
+          {/* ---- STEP 7: brand icon ---- */}
+          {step === 7 && (
             <div className="animate-fade-in">
               <p className={cn('mb-4 text-sm', sub)}>Elige el símbolo que representa tu marca.</p>
               <div className="grid grid-cols-5 gap-2.5">
@@ -236,8 +480,8 @@ export function OnboardingQuestionnaire() {
             </div>
           )}
 
-          {/* ---- STEP 4: done ---- */}
-          {step === 4 && (
+          {/* ---- STEP 8: done ---- */}
+          {step === 8 && (
             <div className="flex flex-col items-center text-center py-4 animate-fade-in">
               <div className="relative mb-4">
                 <div className="absolute inset-0 rounded-3xl opacity-40 blur-2xl" style={{ background: `linear-gradient(135deg, ${colorEfectivo}, transparent)` }} />
@@ -259,14 +503,14 @@ export function OnboardingQuestionnaire() {
           <div className="mt-7 flex items-center justify-between gap-3">
             <Button
               variant="ghost"
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              onClick={() => go(step - 1)}
               disabled={step === 0}
               className="gap-1.5"
             >
               <ChevronLeft className="h-4 w-4" /> Atrás
             </Button>
             {step < steps.length - 1 ? (
-              <Button onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))} disabled={!canNext} className="gap-1.5">
+              <Button onClick={() => go(step + 1)} disabled={!canNext} className="gap-1.5">
                 Siguiente <ChevronRight className="h-4 w-4" />
               </Button>
             ) : (

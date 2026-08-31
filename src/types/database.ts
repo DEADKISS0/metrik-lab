@@ -23,6 +23,12 @@ export interface Database {
           marca_icono: string | null
           sidebar_order: Json | null
           onboarded: boolean | null
+          servicios: Json | null
+          equipo_size: string | null
+          objetivos: Json | null
+          google_email: string | null
+          rol: 'usuario' | 'admin' | null
+          dashboard_prefs: Json | null
           created_at: string
         }
         Insert: {
@@ -38,6 +44,12 @@ export interface Database {
           marca_icono?: string | null
           sidebar_order?: Json | null
           onboarded?: boolean | null
+          servicios?: Json | null
+          equipo_size?: string | null
+          objetivos?: Json | null
+          google_email?: string | null
+          rol?: 'usuario' | 'admin' | null
+          dashboard_prefs?: Json | null
           created_at?: string
         }
         Update: {
@@ -53,6 +65,12 @@ export interface Database {
           marca_icono?: string | null
           sidebar_order?: Json | null
           onboarded?: boolean | null
+          servicios?: Json | null
+          equipo_size?: string | null
+          objetivos?: Json | null
+          google_email?: string | null
+          rol?: 'usuario' | 'admin' | null
+          dashboard_prefs?: Json | null
           created_at?: string
         }
         Relationships: []
@@ -148,6 +166,8 @@ export interface Database {
           fecha_fin: string | null
           horas_estimadas: number | null
           horas_reales: number | null
+          presupuesto: number | null
+          color: string | null
           created_at: string
           updated_at: string
         }
@@ -163,6 +183,8 @@ export interface Database {
           fecha_fin?: string | null
           horas_estimadas?: number | null
           horas_reales?: number | null
+          presupuesto?: number | null
+          color?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -178,6 +200,8 @@ export interface Database {
           fecha_fin?: string | null
           horas_estimadas?: number | null
           horas_reales?: number | null
+          presupuesto?: number | null
+          color?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -441,6 +465,10 @@ export interface Database {
           url: string | null
           user_agent: string | null
           screenshot: string | null
+          marked_region: Json | null
+          annotated: boolean | null
+          email_reporter: string | null
+          full_name_reporter: string | null
           estado: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
           created_at: string
         }
@@ -451,6 +479,10 @@ export interface Database {
           url?: string | null
           user_agent?: string | null
           screenshot?: string | null
+          marked_region?: Json | null
+          annotated?: boolean | null
+          email_reporter?: string | null
+          full_name_reporter?: string | null
           estado?: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
           created_at?: string
         }
@@ -461,6 +493,10 @@ export interface Database {
           url?: string | null
           user_agent?: string | null
           screenshot?: string | null
+          marked_region?: Json | null
+          annotated?: boolean | null
+          email_reporter?: string | null
+          full_name_reporter?: string | null
           estado?: 'nuevo' | 'en_revision' | 'resuelto' | 'cerrado'
           created_at?: string
         }
@@ -498,6 +534,33 @@ export interface Database {
           scope?: string | null
           calendar_email?: string | null
           created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      onboarding_progreso: {
+        Row: {
+          owner_id: string
+          fase: string | null
+          paso_actual: number
+          datos: Json | null
+          completado: boolean | null
+          updated_at: string
+        }
+        Insert: {
+          owner_id: string
+          fase?: string | null
+          paso_actual?: number
+          datos?: Json | null
+          completado?: boolean | null
+          updated_at?: string
+        }
+        Update: {
+          owner_id?: string
+          fase?: string | null
+          paso_actual?: number
+          datos?: Json | null
+          completado?: boolean | null
           updated_at?: string
         }
         Relationships: []

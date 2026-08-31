@@ -10,7 +10,10 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
-import { Bug, Loader2, Camera, CameraOff, MonitorCheck } from 'lucide-react'
+import {
+  ScreenshotAnnotator, type MarkedRegion,
+} from '@/components/shared/screenshot-annotator'
+import { Bug, Loader2, Camera, CameraOff, MonitorCheck, Paintbrush } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 /**
@@ -69,7 +72,7 @@ async function captureScreenShot(): Promise<string | null> {
 }
 
 /** Downscale an oversized PNG via a temp canvas to avoid bloated DB rows. */
-function compressDataUrl(dataUrl: string, maxEdge = 1280): Promise<string> {
+function compressDataUrl(dataUrl: string, maxEdge = 1400): Promise<string> {
   return new Promise((resolve) => {
     const img = new window.Image()
     img.onload = () => {
@@ -93,6 +96,9 @@ export function BugReportButton() {
   const [descripcion, setDescripcion] = useState('')
   const [includeShot, setIncludeShot] = useState(true)
   const [shotPreview, setShotPreview] = useState<string | null>(null)
+  const [annotating, setAnnotating] = useState(false)
+  // final screenshot to store (already annotated, or the raw capture)
+  const [finalShot, setFinalShot] = useState<string | null>(null)
   const [capturing, setCapturing] = useState(false)
   const [sending, setSending] = useState(false)
 
@@ -102,6 +108,8 @@ export function BugReportButton() {
       const shot = await captureScreenShot()
       if (shot) {
         setShotPreview(shot)
+        setFinalShot(shot)
+        setAnnotating(false)
       } else {
         toast('Captura cancelada') // user closed the picker
       }
@@ -112,23 +120,29 @@ export function BugReportButton() {
     }
   }
 
+  const handleApplyAnnotation = (annotated: string, region: MarkedRegion | null) => {
+    setFinalShot(annotated)
+    setShotPreview(annotated)
+    setAnnotating(false)
+    void region
+  }
+
   const handleSubmit = async () => {
     if (!user?.id || !descripcion.trim()) return
     setSending(true)
     try {
-      let screenshot: string | null = null
-      if (includeShot) {
-        screenshot = shotPreview
-      }
+      const screenshot = includeShot ? finalShot : null
       const { error } = await supabase.from('bug_reports').insert({
         owner_id: user.id,
         descripcion: descripcion.trim(),
         url: typeof window !== 'undefined' ? window.location.pathname : null,
         user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 200) : null,
         screenshot,
+        annotated: includeShot ? finalShot !== null : false,
+        email_reporter: user.email ?? null,
+        full_name_reporter: (user.user_metadata?.full_name as string) || null,
       })
       if (error) {
-        // Tabla no creada todavía — guía clara en vez de error crudo
         if (typeof error.message === 'string' && error.message.includes('bug_reports')) {
           toast.error('Ejecuta supabase/apply-fixes.sql en Supabase para activar los reportes')
         } else {
@@ -140,11 +154,18 @@ export function BugReportButton() {
       setOpen(false)
       setDescripcion('')
       setShotPreview(null)
+      setFinalShot(null)
+      setAnnotating(false)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t.common.error)
     } finally {
       setSending(false)
     }
+  }
+
+  const handleClose = () => {
+    setOpen(false)
+    setAnnotating(false)
   }
 
   return (
@@ -159,88 +180,120 @@ export function BugReportButton() {
         <span className="hidden sm:inline">{t.bugs.reportar}</span>
       </button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : handleClose())}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t.bugs.reportar}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">{t.bugs.descripcion}</label>
-              <Textarea
-                value={descripcion}
-                onChange={(e) => setDescripcion(e.target.value)}
-                rows={4}
-                placeholder={t.bugs.placeholder}
-                autoFocus
+          {annotating && shotPreview ? (
+            <div className="space-y-4 py-2">
+              <p className="text-sm font-medium flex items-center gap-2">
+                <Paintbrush className="h-4 w-4 text-primary" />
+                Señala el área del error sobre la captura
+              </p>
+              <ScreenshotAnnotator
+                src={shotPreview}
+                onApply={handleApplyAnnotation}
+                onCancel={() => {
+                  setAnnotating(false)
+                  // restore the last un-annotated capture if a fresh one exists
+                  setFinalShot(shotPreview)
+                }}
               />
             </div>
-
-            {/* Screenshot controls */}
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2">
-              <div className="flex items-center gap-2">
-                <Camera className="h-4 w-4 text-primary" />
-                <label className="text-sm font-medium flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeShot}
-                    onChange={(e) => setIncludeShot(e.target.checked)}
-                    className="accent-[var(--primary)]"
-                  />
-                  Añadir pantallazo
-                </label>
+          ) : (
+            <div className="space-y-4 py-2">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">{t.bugs.descripcion}</label>
+                <Textarea
+                  value={descripcion}
+                  onChange={(e) => setDescripcion(e.target.value)}
+                  rows={4}
+                  placeholder={t.bugs.placeholder}
+                  autoFocus
+                />
               </div>
-              {includeShot && (
-                <>
-                  <p className="text-xs text-muted-foreground">
-                    Al pulsar el botón, elige con el selector del navegador la ventana o pestaña donde
-                    aparece el error para capturarla tal cual.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 text-xs"
-                      onClick={handleCapture}
-                      disabled={capturing}
-                    >
-                      {capturing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MonitorCheck className="h-3.5 w-3.5" />}
-                      {shotPreview ? 'Volver a capturar' : 'Capturar pantalla / pestaña'}
-                    </Button>
-                    {shotPreview && (
-                      <button
-                        type="button"
-                        onClick={() => setShotPreview(null)}
-                        className="text-xs text-destructive hover:underline cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <CameraOff className="h-3.5 w-3.5" /> Quitar
-                      </button>
-                    )}
-                  </div>
-                  {shotPreview && (
-                    <Image
-                      src={shotPreview}
-                      alt="Pantallazo del bug"
-                      width={512}
-                      height={288}
-                      unoptimized
-                      className="rounded-lg border border-border/50 w-full max-h-48 object-cover object-top bg-black/30"
-                    />
-                  )}
-                </>
-              )}
-            </div>
 
-            <p className="text-xs text-muted-foreground">
-              {user?.email} · {typeof window !== 'undefined' ? window.location.pathname : ''}
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>{t.common.cancelar}</Button>
-            <Button onClick={handleSubmit} disabled={sending || !descripcion.trim()} className="gap-2">
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : t.bugs.enviar}
-            </Button>
-          </DialogFooter>
+              {/* Screenshot controls */}
+              <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Camera className="h-4 w-4 text-primary" />
+                  <label className="text-sm font-medium flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeShot}
+                      onChange={(e) => setIncludeShot(e.target.checked)}
+                      className="accent-[var(--primary)]"
+                    />
+                    Añadir pantallazo
+                  </label>
+                </div>
+                {includeShot && (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      Al pulsar el botón, elige con el selector del navegador la ventana o pestaña donde
+                      aparece el error para capturarla tal cual. Podrás señalar el área exacta después.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5 text-xs"
+                        onClick={handleCapture}
+                        disabled={capturing}
+                      >
+                        {capturing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MonitorCheck className="h-3.5 w-3.5" />}
+                        {shotPreview ? 'Volver a capturar' : 'Capturar pantalla / pestaña'}
+                      </Button>
+                      {shotPreview && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1.5 text-xs border-destructive/40 text-destructive hover:bg-destructive/5"
+                          onClick={() => { setAnnotating(true) }}
+                          disabled={capturing}
+                        >
+                          <Paintbrush className="h-3.5 w-3.5" /> Señalar área
+                        </Button>
+                      )}
+                      {shotPreview && (
+                        <button
+                          type="button"
+                          onClick={() => { setShotPreview(null); setFinalShot(null) }}
+                          className="text-xs text-destructive hover:underline cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <CameraOff className="h-3.5 w-3.5" /> Quitar
+                        </button>
+                      )}
+                    </div>
+                    {shotPreview && (
+                      <Image
+                        src={shotPreview}
+                        alt="Pantallazo del bug"
+                        width={512}
+                        height={288}
+                        unoptimized
+                        className="rounded-lg border border-border/50 w-full max-h-44 object-cover object-top bg-black/30"
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                {user?.email} · {typeof window !== 'undefined' ? window.location.pathname : ''}
+              </p>
+            </div>
+          )}
+          {/* Footer only shows in the form (not during annotation). */}
+          {!annotating && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>{t.common.cancelar}</Button>
+              <Button onClick={handleSubmit} disabled={sending || !descripcion.trim()} className="gap-2">
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : t.bugs.enviar}
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </>

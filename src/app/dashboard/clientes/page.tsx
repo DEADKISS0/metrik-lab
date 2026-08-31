@@ -23,12 +23,15 @@ import toast from 'react-hot-toast'
 
 const DEFAULT_COLOR = '#8b5cf6'
 
+const SWATCHES = ['#8b5cf6', '#ec4899', '#f59e0b', '#22c55e', '#0ea5e9', '#ef4444', '#14b8a6', '#6366f1']
+
 type FormState = {
   nombre: string
   pago_mensual: string
   servicios: string
   color: string
   notas: string
+  activo: boolean
 }
 
 const emptyForm: FormState = {
@@ -37,6 +40,7 @@ const emptyForm: FormState = {
   servicios: '',
   color: DEFAULT_COLOR,
   notas: '',
+  activo: true,
 }
 
 export default function ClientesPage() {
@@ -130,6 +134,7 @@ const fetcher = useCallback(async () => {
       servicios: cliente.servicios.join(', '),
       color: cliente.color,
       notas: cliente.notas ?? '',
+      activo: cliente.activo,
     })
     setDialogOpen(true)
   }
@@ -149,6 +154,7 @@ const fetcher = useCallback(async () => {
         servicios: form.servicios.split(',').map((s) => s.trim()).filter(Boolean),
         color: form.color || DEFAULT_COLOR,
         notas: form.notas.trim() || null,
+        activo: form.activo,
         slug: slugify(form.nombre),
       }
 
@@ -290,11 +296,39 @@ const fetcher = useCallback(async () => {
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label htmlFor="nombre">{t.clientes.nombre}</Label>
-              <Input id="nombre" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+              <Input
+                id="nombre"
+                value={form.nombre}
+                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                className={!form.nombre.trim() ? 'border-destructive/50 focus-visible:ring-destructive/30' : ''}
+              />
+              {!form.nombre.trim() && (
+                <p className="text-xs text-destructive">{t.clientes.nombreRequerido}</p>
+              )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="pago">{t.clientes.pagoMensual}</Label>
-              <Input id="pago" type="number" value={form.pago_mensual} onChange={(e) => setForm({ ...form, pago_mensual: e.target.value })} />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="pago">{t.clientes.pagoMensual}</Label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                  <Input id="pago" type="number" min="0" className="pl-7" value={form.pago_mensual} onChange={(e) => setForm({ ...form, pago_mensual: e.target.value })} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>{t.clientes.activo}</Label>
+                <div className="flex h-10 items-center">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, activo: !form.activo })}
+                    className={form.activo
+                      ? 'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-sm font-medium text-success transition-all hover:ring-2 hover:ring-success/30 cursor-pointer'
+                      : 'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/40 cursor-pointer'}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${form.activo ? 'bg-success' : 'bg-muted-foreground'}`} />
+                    {form.activo ? t.clientes.activo : t.clientes.inactivo}
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="servicios">{t.clientes.servicios}</Label>
@@ -302,9 +336,18 @@ const fetcher = useCallback(async () => {
             </div>
             <div className="space-y-2">
               <Label htmlFor="color">{t.clientes.color}</Label>
-              <div className="flex gap-2">
-                <Input id="color" type="color" className="w-14 h-10 p-1 cursor-pointer" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
-                <Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="font-mono" />
+              <div className="flex flex-wrap items-center gap-2">
+                {SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={c}
+                    onClick={() => setForm({ ...form, color: c })}
+                    className="h-8 w-8 rounded-full transition-transform hover:scale-110 cursor-pointer"
+                    style={{ backgroundColor: c, outline: form.color === c ? '2px solid var(--ring)' : 'none', outlineOffset: 2 }}
+                  />
+                ))}
+                <Input id="color" type="color" className="h-9 w-9 p-1 cursor-pointer" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
               </div>
             </div>
             <div className="space-y-2">
