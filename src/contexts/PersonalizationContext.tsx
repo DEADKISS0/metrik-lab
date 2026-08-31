@@ -16,6 +16,8 @@ export interface Personalization {
   /** Curated order of sidebar section keys (e.g. ['reportes','gastos']) — empty = default order. */
   sidebar_order: string[]
   onboarded: boolean
+  /** The user skipped/omitted the onboarding quiz once (so it won't force-open again). */
+  onboarding_dismissed: boolean
 }
 
 const DEFAULTS: Personalization = {
@@ -26,6 +28,7 @@ const DEFAULTS: Personalization = {
   marca_icono: 'pulse',
   sidebar_order: [],
   onboarded: false,
+  onboarding_dismissed: false,
 }
 
 interface PersonalizationState extends Personalization {
@@ -35,9 +38,15 @@ interface PersonalizationState extends Personalization {
   /** Aplica el color como tema en vivo SIN persistir (para previews en el hook). */
   previewColor: (hex: string) => void
   ready: boolean
+  /** Forzar la apertura del cuestionario de onboarding (p. ej. desde Configuración). */
+  onboardingOpen: boolean
+  openOnboarding: () => void
+  closeOnboarding: () => void
+  /** Marca que el usuario omitió el cuestionario una vez (para no auto-reabrirlo). */
+  dismissOnboarding: () => Promise<void>
 }
 
-const Ctx = createContext<PersonalizationState>({ ...DEFAULTS, loading: true, ready: false, save: async () => {}, previewColor: () => {} })
+const Ctx = createContext<PersonalizationState>({ ...DEFAULTS, loading: true, ready: false, save: async () => {}, previewColor: () => {}, onboardingOpen: false, openOnboarding: () => {}, closeOnboarding: () => {}, dismissOnboarding: async () => {} })
 
 // ---- color helpers: apply the brand color as the live --primary + accents ----
 function hexToRgb(hex: string): [number, number, number] | null {
@@ -67,6 +76,9 @@ export function PersonalizationProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   // flipped once we've loaded at least once (so UI can render questionnaire gate)
   const [ready, setReady] = useState(false)
+  // Manually-opened onboarding (re-open the questionnaire from settings). When this
+  // is true the questionnaire shows even if the user already marked `onboarded`.
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -79,7 +91,7 @@ export function PersonalizationProvider({ children }: { children: ReactNode }) {
       }
       const { data, error } = await supabase
         .from('profiles')
-        .select('perfil_tipo, negocio_nombre, negocio_desc, color_primario, marca_icono, sidebar_order, onboarded')
+        .select('perfil_tipo, negocio_nombre, negocio_desc, color_primario, marca_icono, sidebar_order, onboarded, onboarding_dismissed')
         .eq('id', user.id)
         .maybeSingle()
       if (!active) return
@@ -92,6 +104,7 @@ export function PersonalizationProvider({ children }: { children: ReactNode }) {
           marca_icono: (data.marca_icono as BrandIconKey) || DEFAULTS.marca_icono,
           sidebar_order: Array.isArray(data.sidebar_order) ? (data.sidebar_order as string[]) : [],
           onboarded: !!data.onboarded,
+          onboarding_dismissed: !!data.onboarding_dismissed,
         }
         setState(p)
         applyBrandColor(p.color_primario)
@@ -122,19 +135,32 @@ export function PersonalizationProvider({ children }: { children: ReactNode }) {
           marca_icono: next.marca_icono,
           sidebar_order: next.sidebar_order.length ? next.sidebar_order : null,
           onboarded: next.onboarded,
+          onboarding_dismissed: next.onboarding_dismissed,
         })
         .eq('id', user.id)
     },
     [state, user, supabase]
   )
 
+  // Mark the quiz as dismissed so it won't force-open on the next visit.
+  const dismissOnboarding = useCallback(async () => {
+    setState((s) => ({ ...s, onboarding_dismissed: true }))
+    if (user?.id) {
+      await supabase.from('profiles').update({ onboarding_dismissed: true }).eq('id', user.id)
+    }
+  }, [user, supabase])
+
   const previewColor = useCallback((hex: string) => {
     applyBrandColor(hex)
   }, [])
 
+  // Open/close the onboarding questionnaire on demand.
+  const openOnboarding = useCallback(() => setOnboardingOpen(true), [])
+  const closeOnboarding = useCallback(() => setOnboardingOpen(false), [])
+
   const value = useMemo<PersonalizationState>(
-    () => ({ ...DEFAULTS, ...state, loading, ready, save, previewColor }),
-    [state, loading, ready, save, previewColor]
+    () => ({ ...DEFAULTS, ...state, loading, ready, save, previewColor, onboardingOpen, openOnboarding, closeOnboarding, dismissOnboarding }),
+    [state, loading, ready, save, previewColor, onboardingOpen, openOnboarding, closeOnboarding, dismissOnboarding]
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

@@ -172,7 +172,7 @@ export function BugReportButton() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary/80 text-white text-sm font-medium px-4 py-2.5 shadow-lg shadow-primary/30 hover:opacity-95 active:scale-95 transition-all cursor-pointer"
+        className="fixed bottom-5 right-5 z-[80] inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary/80 text-white text-sm font-medium px-4 py-2.5 shadow-lg shadow-primary/30 hover:opacity-95 active:scale-95 transition-all cursor-pointer"
         aria-label={t.bugs.reportar}
         title={t.bugs.reportar}
       >

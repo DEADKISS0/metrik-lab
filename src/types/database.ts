@@ -27,6 +27,7 @@ export interface Database {
           equipo_size: string | null
           objetivos: Json | null
           google_email: string | null
+          onboarding_dismissed: boolean | null
           rol: 'usuario' | 'admin' | null
           dashboard_prefs: Json | null
           created_at: string
@@ -48,6 +49,7 @@ export interface Database {
           equipo_size?: string | null
           objetivos?: Json | null
           google_email?: string | null
+          onboarding_dismissed?: boolean | null
           rol?: 'usuario' | 'admin' | null
           dashboard_prefs?: Json | null
           created_at?: string
@@ -69,6 +71,7 @@ export interface Database {
           equipo_size?: string | null
           objetivos?: Json | null
           google_email?: string | null
+          onboarding_dismissed?: boolean | null
           rol?: 'usuario' | 'admin' | null
           dashboard_prefs?: Json | null
           created_at?: string

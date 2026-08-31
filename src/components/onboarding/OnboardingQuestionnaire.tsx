@@ -54,7 +54,7 @@ const OBJETIVOS_OPCIONES = [
 ]
 
 export function OnboardingQuestionnaire() {
-  const { ready, onboarded, save, previewColor } = usePersonalization()
+  const { ready, onboarded, onboarding_dismissed, onboardingOpen, save, previewColor, closeOnboarding, dismissOnboarding } = usePersonalization()
   const tour = useTour()
   const { user } = useAuth()
   const supabase = createClient()
@@ -105,7 +105,9 @@ export function OnboardingQuestionnaire() {
     if (em && /@gmail\.com$/i.test(em)) setGoogleEmail(em)
   }, [user?.email])
 
-  const visible = ready && !onboarded
+  // Show when the user hasn't finished onboarding yet (unless they explicitly
+  // dismissed it), OR whenever the user asks to reopen it from Configuración.
+  const visible = ready && (onboardingOpen || (!onboarded && !onboarding_dismissed))
 
   const colorEfectivo = color_libre && color_libre !== CAMPO_LIBRE ? color_libre : color_primario
 
@@ -175,6 +177,7 @@ export function OnboardingQuestionnaire() {
       color_primario: colorEfectivo,
       marca_icono,
       onboarded: true,
+      onboarding_dismissed: false,
     }).eq('id', user.id)
     await supabase.from('onboarding_progreso').upsert(
       { owner_id: user.id, fase: 'identidad', paso_actual: steps.length - 1, datos: {}, completado: true, updated_at: new Date().toISOString() },
@@ -189,7 +192,9 @@ export function OnboardingQuestionnaire() {
       color_primario: colorEfectivo,
       marca_icono,
       onboarded: true,
+      onboarding_dismissed: false,
     })
+    closeOnboarding()
     // First-run only: hand off to the guided tour right as the quiz closes.
     let seen = false
     try { seen = localStorage.getItem(WELCOME_KEY) === '1' } catch { /* noop */ }
@@ -204,7 +209,7 @@ export function OnboardingQuestionnaire() {
         {/* skip / close so the app is never blocked */}
         <button
           type="button"
-          onClick={() => { setStep(steps.length - 1); void persistDraft(steps.length - 1) }}
+          onClick={() => { void dismissOnboarding(); closeOnboarding() }}
           className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
           title="Omitir el cuestionario por ahora"
         >

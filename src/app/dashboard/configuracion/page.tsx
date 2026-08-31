@@ -57,7 +57,7 @@ export default function ConfiguracionPage() {
   const [notificationPref, setNotificationPref] = useState<NotificationPref>('popup')
   const [language, setLanguage] = useState<Language>('es')
   const [saving, setSaving] = useState(false)
-  const { sidebar_order: savedOrder, save: savePersonalization } = usePersonalization()
+  const { sidebar_order: savedOrder, save: savePersonalization, openOnboarding, onboarded } = usePersonalization()
   const [order, setOrder] = useState<string[]>(
     Array.isArray(savedOrder) && savedOrder.length > 0 ? savedOrder : DEFAULT_SIDEBAR_ORDER
   )
@@ -232,6 +232,15 @@ const fetcher = useCallback(async () => {
                 <Label>Email</Label>
                 <Input value={user?.email ?? ''} disabled className="opacity-60" />
               </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full gap-1.5 text-xs"
+                onClick={openOnboarding}
+              >
+                <User className="h-3.5 w-3.5" />
+                {onboarded ? 'Vuelve a responder tu perfil' : 'Completar mi perfil'}
+              </Button>
             </div>
           </div>
 

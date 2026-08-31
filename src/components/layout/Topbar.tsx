@@ -6,10 +6,11 @@ import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { getInitials } from '@/lib/utils'
-import { Globe, Bell, LogOut, Settings, Menu } from 'lucide-react'
+import { Globe, LogOut, Settings, Menu } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect, useRef } from 'react'
 import { useSidebar } from '@/contexts/SidebarContext'
+import { NotificationsMenu } from '@/components/layout/NotificationsMenu'
 
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -80,12 +81,7 @@ export function Topbar() {
           <span className="text-xs font-mono ml-0.5 hidden sm:inline">{locale.toUpperCase()}</span>
         </Button>
 
-        <Button variant="ghost" size="icon" className="h-9 w-9 relative focus-ring">
-          <Bell className="h-4 w-4" />
-          <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-destructive text-[10px] text-white flex items-center justify-center">
-            0
-          </span>
-        </Button>
+        <NotificationsMenu />
 
         <div className="relative" ref={menuRef}>
           <button

@@ -11,6 +11,7 @@ import { StatCard } from '@/components/shared/stat-card'
 import { LogoMark } from '@/components/brand/logo-mark'
 import { Skeleton } from '@/components/ui/skeleton'
 import { WidgetPicker } from '@/components/shared/widget-picker'
+import { DashboardSetupSteps } from '@/components/dashboard/dashboard-setup-steps'
 import { GroupedBars, HBarList, Donut } from '@/components/shared/dashboard-charts'
 import {
   useDashboardPrefs,
@@ -246,6 +247,9 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Setup progress card */}
+      <DashboardSetupSteps />
 
       {/* KPIs (only enabled ones) */}
       {loading || !prefsLoaded ? (
