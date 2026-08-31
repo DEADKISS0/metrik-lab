@@ -8,6 +8,7 @@ import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { useFetch } from '@/hooks/use-fetch'
+import { usePersonalization } from '@/contexts/PersonalizationContext'
 import type { BugReport, Profile } from '@/lib/types'
 import { PageHeader } from '@/components/shared/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,11 +19,32 @@ import { formatDateTime } from '@/lib/utils'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Globe, Bell, Link as LinkIcon, Check, User, Bug, Trash2, Sun, Moon, Monitor } from 'lucide-react'
+import { Globe, Bell, Link as LinkIcon, Check, User, Bug, Trash2, Sun, Moon, Monitor, ArrowUp, ArrowDown, RotateCcw, LayoutGrid } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 type NotificationPref = Profile['notification_pref']
 type Language = Profile['language']
+
+// Sidebar items the user may reorder (same keys the Sidebar renders).
+const SIDEBAR_ITEMS: { key: string; label: string }[] = [
+  { key: 'dashboard', label: 'Dashboard' },
+  { key: 'calendario', label: 'Calendario' },
+  { key: 'clientes', label: 'Clientes' },
+  { key: 'proyectos', label: 'Proyectos' },
+  { key: 'equipo', label: 'Equipo' },
+  { key: 'gastos', label: 'Gastos' },
+  { key: 'reportes', label: 'Reportes' },
+  { key: 'importar', label: 'Importar' },
+]
+const DEFAULT_SIDEBAR_ORDER = SIDEBAR_ITEMS.map((i) => i.key)
+
+function move<T>(arr: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= arr.length) return arr
+  const next = [...arr]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
 
 export default function ConfiguracionPage() {
   const { t, setLocale } = useApp()
@@ -35,8 +57,12 @@ export default function ConfiguracionPage() {
   const [notificationPref, setNotificationPref] = useState<NotificationPref>('popup')
   const [language, setLanguage] = useState<Language>('es')
   const [saving, setSaving] = useState(false)
+  const { sidebar_order: savedOrder, save: savePersonalization } = usePersonalization()
+  const [order, setOrder] = useState<string[]>(
+    Array.isArray(savedOrder) && savedOrder.length > 0 ? savedOrder : DEFAULT_SIDEBAR_ORDER
+  )
 
-    const uid = user?.id
+const uid = user?.id
 
 const fetcher = useCallback(async () => {
     if (!uid) return null
@@ -88,6 +114,21 @@ const fetcher = useCallback(async () => {
     reloadGoogle()
   }
 
+  /* eslint-disable react-hooks/set-state-in-effect -- sincroniza el perfil cargado con el estado del formulario */
+  useEffect(() => {
+    if (profile) {
+      setFullName(profile.full_name ?? '')
+      setNotificationPref(profile.notification_pref)
+      setLanguage(profile.language)
+    } else if (user) {
+      setFullName(user.user_metadata?.full_name ?? '')
+    }
+    if (Array.isArray(savedOrder) && savedOrder.length > 0) {
+      setOrder(savedOrder)
+    }
+  }, [profile, user, savedOrder])
+  /* eslint-enable react-hooks/set-state-in-effect */
+
   const handleReportEstado = async (report: BugReport, estado: BugReport['estado']) => {
     const { error: updateError } = await supabase.from('bug_reports').update({ estado }).eq('id', report.id)
     if (updateError) {
@@ -115,18 +156,6 @@ const fetcher = useCallback(async () => {
     { value: 'cerrado', label: t.bugs.estadoCerrado },
   ]
 
-  /* eslint-disable react-hooks/set-state-in-effect -- sincroniza el perfil cargado con el estado del formulario */
-  useEffect(() => {
-    if (profile) {
-      setFullName(profile.full_name ?? '')
-      setNotificationPref(profile.notification_pref)
-      setLanguage(profile.language)
-    } else if (user) {
-      setFullName(user.user_metadata?.full_name ?? '')
-    }
-  }, [profile, user])
-  /* eslint-enable react-hooks/set-state-in-effect */
-
   const handleSave = async () => {
     if (!user?.id) return
     setSaving(true)
@@ -148,6 +177,15 @@ const fetcher = useCallback(async () => {
       toast.error(e instanceof Error ? e.message : t.common.error)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleSaveOrder = async () => {
+    try {
+      await savePersonalization({ sidebar_order: order })
+      toast.success('Orden del menú actualizado')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.common.error)
     }
   }
 
@@ -290,6 +328,64 @@ const fetcher = useCallback(async () => {
                   {theme === value && <Check className="h-4 w-4 text-primary" />}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Sidebar order */}
+          <div className="glass-panel rounded-2xl p-5 lg:row-span-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2 mb-1">
+              <LayoutGrid className="h-5 w-5 text-primary" />
+              {t.configuracion.menuOrden}
+            </h2>
+            <p className="text-xs text-muted-foreground mb-4">
+              Reordena las secciones del menú lateral. Cambios visibles al guardar.
+            </p>
+            <div className="space-y-2">
+              {order.map((key, idx) => {
+                const item = SIDEBAR_ITEMS.find((s) => s.key === key)
+                const label = item?.label ?? key
+                return (
+                  <div
+                    key={key}
+                    className="flex items-center gap-2 rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5"
+                  >
+                    <span className="text-xs font-mono text-muted-foreground w-5 tabular-nums">{idx + 1}</span>
+                    <span className="text-sm font-medium flex-1 truncate">{label}</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setOrder((o) => move(o, idx, idx - 1))}
+                        disabled={idx === 0}
+                        aria-label={`Mover ${label} arriba`}
+                        className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOrder((o) => move(o, idx, idx + 1))}
+                        disabled={idx === order.length - 1}
+                        aria-label={`Mover ${label} abajo`}
+                        className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none cursor-pointer transition-colors"
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="flex items-center justify-between mt-4 gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground gap-1.5"
+                onClick={() => setOrder(DEFAULT_SIDEBAR_ORDER)}
+              >
+                <RotateCcw className="h-4 w-4" />
+                Restaurar orden
+              </Button>
+              <Button size="sm" onClick={handleSaveOrder}>Guardar orden</Button>
             </div>
           </div>
 

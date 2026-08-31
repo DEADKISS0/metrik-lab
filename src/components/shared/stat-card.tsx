@@ -9,18 +9,29 @@ interface StatCardProps {
   icon: LucideIcon
   iconClassName?: string
   className?: string
+  /** Stagger delay in ms for the entrance animation */
+  delay?: number
 }
 
-export function StatCard({ title, value, icon: Icon, iconClassName, className }: StatCardProps) {
+export function StatCard({ title, value, icon: Icon, iconClassName, className, delay = 0 }: StatCardProps) {
   return (
-    <div className={cn('glass-panel glass-panel-hover group rounded-2xl p-5 animate-fade-in', className)}>
+    <div
+      className={cn('glass-panel glass-panel-hover card-lift group rounded-2xl p-5 animate-rise', className)}
+      style={{ animationDelay: `${delay}ms` }}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] text-muted-foreground mb-1.5 font-medium tracking-tight">{title}</p>
-          <p className="text-2xl font-bold tracking-tight tabular-nums text-gradient-soft">{value}</p>
+          <p className="text-2xl font-display font-bold tracking-tight tabular-nums text-gradient-soft">{value}</p>
         </div>
-        <div className={cn('w-11 h-11 rounded-xl flex items-center justify-center bg-primary/12 ring-1 ring-primary/20 shrink-0 transition-colors group-hover:bg-primary/20', iconClassName)}>
-          <Icon className="h-5 w-5 text-primary" />
+        <div
+          className={cn(
+            'relative w-11 h-11 rounded-xl flex items-center justify-center bg-primary/12 ring-1 ring-primary/20 shrink-0 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:bg-primary/20',
+            iconClassName
+          )}
+        >
+          <Icon className="relative z-10 h-5 w-5 text-primary" />
+          <span className="absolute inset-0 rounded-xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-primary/10 blur-lg" aria-hidden />
         </div>
       </div>
     </div>

@@ -8,9 +8,10 @@ import { useFetch } from '@/hooks/use-fetch'
 import type { CalendarioEvento } from '@/lib/types'
 import { formatCurrency, formatDateTime, toLocalDateStr } from '@/lib/utils'
 import { StatCard } from '@/components/shared/stat-card'
+import { LogoMark } from '@/components/brand/logo-mark'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  DollarSign, TrendingUp, FolderKanban, CheckCircle2, Calendar, Sparkles,
+  DollarSign, TrendingUp, FolderKanban, CheckCircle2, Calendar,
 } from 'lucide-react'
 
 type TareaHoy = {
@@ -142,11 +143,9 @@ const fetcher = useCallback(async (): Promise<DashboardData> => {
       <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-primary/5 to-amber-500/5 pointer-events-none" />
         <div className="relative flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-primary/30">
-            <Sparkles className="h-6 w-6 text-white" />
-          </div>
+          <LogoMark className="h-12 w-12 shrink-0" />
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gradient">
+            <h1 className="text-2xl md:text-3xl font-display font-bold tracking-tight text-gradient">
               {getGreeting(locale)}{displayName ? `, ${displayName}` : ''}
             </h1>
             <p className="text-muted-foreground mt-1">
@@ -164,12 +163,40 @@ const fetcher = useCallback(async (): Promise<DashboardData> => {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard title={t.dashboard.facturacionMes} value={formatCurrency(data?.facturacion ?? 0)} icon={DollarSign} />
-          <StatCard title={t.dashboard.cobradoMes} value={formatCurrency(data?.cobradoMes ?? 0)} icon={CheckCircle2} iconClassName="bg-success/15 [&_svg]:text-success" />
-          <StatCard title={t.dashboard.gastosMes} value={formatCurrency(data?.gastosMes ?? 0)} icon={TrendingUp} iconClassName="bg-destructive/15 [&_svg]:text-destructive" />
-          <StatCard title={t.dashboard.utilidadNeta} value={formatCurrency(data?.utilidad ?? 0)} icon={DollarSign} />
-          <StatCard title={t.dashboard.proyectosActivos} value={String(data?.proyectosActivos ?? 0)} icon={FolderKanban} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style={{ perspective: 800 }}>
+          <StatCard
+            title={t.dashboard.facturacionMes}
+            value={formatCurrency(data?.facturacion ?? 0)}
+            icon={DollarSign}
+            delay={0}
+            iconClassName="bg-primary/15 [&_svg]:text-primary"
+          />
+          <StatCard
+            title={t.dashboard.cobradoMes}
+            value={formatCurrency(data?.cobradoMes ?? 0)}
+            icon={CheckCircle2}
+            delay={60}
+            iconClassName="bg-success/15 [&_svg]:text-success"
+          />
+          <StatCard
+            title={t.dashboard.gastosMes}
+            value={formatCurrency(data?.gastosMes ?? 0)}
+            icon={TrendingUp}
+            delay={120}
+            iconClassName="bg-destructive/15 [&_svg]:text-destructive"
+          />
+          <StatCard
+            title={t.dashboard.utilidadNeta}
+            value={formatCurrency(data?.utilidad ?? 0)}
+            icon={DollarSign}
+            delay={180}
+          />
+          <StatCard
+            title={t.dashboard.proyectosActivos}
+            value={String(data?.proyectosActivos ?? 0)}
+            icon={FolderKanban}
+            delay={240}
+          />
         </div>
       )}
 

@@ -38,7 +38,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{ locale, setLocale, t }}>
-      <NextThemesProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      <NextThemesProvider
+        attribute="class"
+        defaultTheme="dark"
+        enableSystem
+      >
         {children}
       </NextThemesProvider>
     </AppContext.Provider>

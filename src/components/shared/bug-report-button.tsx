@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { toPng } from 'html-to-image'
 import Image from 'next/image'
 import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -11,31 +10,79 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
-import { Bug, Loader2, Camera, CameraOff } from 'lucide-react'
+import { Bug, Loader2, Camera, CameraOff, MonitorCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-async function captureScreenshot(fullPage: boolean): Promise<string | null> {
+/**
+ * Capture a real screenshot using the browser's Screen Capture API.
+ * The user picks the exact window/tab where the bug lives (native chooser),
+ * so the shot is 100% faithful to what they see — unlike html-to-image,
+ * which fails on modern CSS (gradients, backdrop-blur, clip-path, webfonts).
+ */
+async function captureScreenShot(): Promise<string | null> {
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    throw new Error('Tu navegador no soporta captura de pantalla. Usa Chrome, Edge o Firefox.')
+  }
+  let stream: MediaStream | null = null
   try {
-    const target = fullPage
-      ? document.documentElement
-      : (document.querySelector('main') as HTMLElement | null) ?? document.body
-    const dataUrl = await toPng(target, {
-      pixelRatio: 1.5,
-      quality: 0.85,
-      backgroundColor: '#0b0a10',
-      filter: (node) => {
-        // avoid capturing the dialog itself / the floating button
-        if (node instanceof HTMLElement) {
-          if (node.getAttribute('data-radix-dialog-content') !== null) return false
-          if (node.classList.contains('fixed') && node.textContent?.includes('Reportar')) return false
-        }
-        return true
-      },
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 30 },
+      audio: false,
     })
-    return dataUrl
   } catch {
+    // user cancelled the native picker
     return null
   }
+
+  if (!stream) return null
+
+  const video = document.createElement('video')
+  video.srcObject = stream
+  await video.play()
+
+  // let the first frame render
+  await new Promise((r) => setTimeout(r, 350))
+
+  const track = stream.getVideoTracks()[0]
+  const settings = track?.getSettings()
+  const width = settings?.width || video.videoWidth || 1920
+  const height = settings?.height || video.videoHeight || 1080
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    video.srcObject = null
+    track?.stop()
+    return null
+  }
+  ctx.drawImage(video, 0, 0, width, height)
+
+  // stop the source now that we have the frame
+  track?.stop()
+  video.srcObject = null
+
+  const dataUrl = canvas.toDataURL('image/png')
+  // trim huge canvases to keep DB row light
+  return width * height > 2_500_000 ? compressDataUrl(dataUrl) : dataUrl
+}
+
+/** Downscale an oversized PNG via a temp canvas to avoid bloated DB rows. */
+function compressDataUrl(dataUrl: string, maxEdge = 1280): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new window.Image()
+    img.onload = () => {
+      const scale = Math.min(1, maxEdge / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * scale)
+      c.height = Math.round(img.height * scale)
+      c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height)
+      resolve(c.toDataURL('image/jpeg', 0.85))
+    }
+    img.onerror = () => resolve(dataUrl)
+    img.src = dataUrl
+  })
 }
 
 export function BugReportButton() {
@@ -45,17 +92,24 @@ export function BugReportButton() {
   const [open, setOpen] = useState(false)
   const [descripcion, setDescripcion] = useState('')
   const [includeShot, setIncludeShot] = useState(true)
-  const [fullPage, setFullPage] = useState(false)
   const [shotPreview, setShotPreview] = useState<string | null>(null)
   const [capturing, setCapturing] = useState(false)
   const [sending, setSending] = useState(false)
 
   const handleCapture = async () => {
     setCapturing(true)
-    const shot = await captureScreenshot(fullPage)
-    setShotPreview(shot)
-    setCapturing(false)
-    if (!shot) toast.error(t.common.error)
+    try {
+      const shot = await captureScreenShot()
+      if (shot) {
+        setShotPreview(shot)
+      } else {
+        toast('Captura cancelada') // user closed the picker
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t.common.error)
+    } finally {
+      setCapturing(false)
+    }
   }
 
   const handleSubmit = async () => {
@@ -64,7 +118,7 @@ export function BugReportButton() {
     try {
       let screenshot: string | null = null
       if (includeShot) {
-        screenshot = shotPreview ?? (await captureScreenshot(fullPage))
+        screenshot = shotPreview
       }
       const { error } = await supabase.from('bug_reports').insert({
         owner_id: user.id,
@@ -97,7 +151,7 @@ export function BugReportButton() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary to-fuchsia-600 text-white text-sm font-medium px-4 py-2.5 shadow-lg shadow-primary/30 hover:opacity-95 active:scale-95 transition-all cursor-pointer"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary/80 text-white text-sm font-medium px-4 py-2.5 shadow-lg shadow-primary/30 hover:opacity-95 active:scale-95 transition-all cursor-pointer"
         aria-label={t.bugs.reportar}
         title={t.bugs.reportar}
       >
@@ -124,29 +178,24 @@ export function BugReportButton() {
 
             {/* Screenshot controls */}
             <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Camera className="h-4 w-4 text-primary" />
-                  <label className="text-sm font-medium flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={includeShot}
-                      onChange={(e) => setIncludeShot(e.target.checked)}
-                      className="accent-[var(--primary)]"
-                    />
-                    Pantallazo del apartado
-                  </label>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFullPage(!fullPage)}
-                  className="text-xs text-muted-foreground hover:text-foreground cursor-pointer underline underline-offset-2"
-                >
-                  {fullPage ? 'Pantalla completa' : 'Solo contenido'}
-                </button>
+              <div className="flex items-center gap-2">
+                <Camera className="h-4 w-4 text-primary" />
+                <label className="text-sm font-medium flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeShot}
+                    onChange={(e) => setIncludeShot(e.target.checked)}
+                    className="accent-[var(--primary)]"
+                  />
+                  Añadir pantallazo
+                </label>
               </div>
               {includeShot && (
                 <>
+                  <p className="text-xs text-muted-foreground">
+                    Al pulsar el botón, elige con el selector del navegador la ventana o pestaña donde
+                    aparece el error para capturarla tal cual.
+                  </p>
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
@@ -155,8 +204,8 @@ export function BugReportButton() {
                       onClick={handleCapture}
                       disabled={capturing}
                     >
-                      {capturing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
-                      {shotPreview ? 'Volver a capturar' : 'Capturar pantallazo'}
+                      {capturing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MonitorCheck className="h-3.5 w-3.5" />}
+                      {shotPreview ? 'Volver a capturar' : 'Capturar pantalla / pestaña'}
                     </Button>
                     {shotPreview && (
                       <button

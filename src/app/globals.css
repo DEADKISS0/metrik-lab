@@ -27,6 +27,7 @@
   --warning: #ffb547;
   --gold: #f5b14c;
   --glow: rgba(124, 92, 255, 0.32);
+  --tour-shade: rgba(5, 4, 10, 0.74);
 }
 
 /* Light / crisp "Paper" variant — same premium violet DNA, inverted surfaces */
@@ -54,6 +55,7 @@
   --warning: #d98a1f;
   --gold: #b4781f;
   --glow: rgba(124, 92, 255, 0.22);
+  --tour-shade: rgba(30, 27, 52, 0.42);
 }
 
 @theme inline {
@@ -88,7 +90,7 @@
 }
 
 html {
-  scrollbar-color: rgba(139, 123, 255, 0.35) transparent;
+  scrollbar-color: color-mix(in srgb, var(--primary) 35%, transparent) transparent;
 }
 
 body {
@@ -105,27 +107,29 @@ body {
 }
 
 ::selection {
-  background: rgba(124, 92, 255, 0.35);
+  background: color-mix(in srgb, var(--primary) 35%, transparent);
   color: #fff;
 }
 
-/* Ambient aurora background — violet + warm amber counter-glow */
+/* Ambient aurora background — brand tint + warm amber counter-glow */
 .app-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
+  --primary-20: color-mix(in srgb, var(--primary) 20%, transparent);
+  --primary-14: color-mix(in srgb, var(--primary) 14%, transparent);
   background:
-    radial-gradient(ellipse 70% 45% at 18% -8%, rgba(124, 92, 255, 0.30), transparent 58%),
+    radial-gradient(ellipse 70% 45% at 18% -8%, var(--primary-20), transparent 58%),
     radial-gradient(ellipse 55% 38% at 88% 6%, rgba(245, 177, 76, 0.13), transparent 52%),
-    radial-gradient(ellipse 60% 35% at 50% 108%, rgba(76, 29, 149, 0.28), transparent 60%),
+    radial-gradient(ellipse 60% 35% at 50% 108%, color-mix(in srgb, var(--primary) 16%, transparent 30%), transparent 60%),
     #0b0a10;
 }
 
 .light .app-bg {
   background:
-    radial-gradient(ellipse 70% 45% at 18% -8%, rgba(124, 92, 255, 0.18), transparent 58%),
+    radial-gradient(ellipse 70% 45% at 18% -8%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 58%),
     radial-gradient(ellipse 55% 38% at 88% 6%, rgba(245, 177, 76, 0.14), transparent 52%),
-    radial-gradient(ellipse 60% 35% at 50% 108%, rgba(109, 79, 246, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 35% at 50% 108%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 60%),
     #f7f6fb;
 }
 
@@ -162,29 +166,29 @@ body {
 }
 
 .glass-panel-hover:hover {
-  border-color: rgba(139, 123, 255, 0.42);
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 0 0 1px rgba(124, 92, 255, 0.08),
+    0 0 0 1px color-mix(in srgb, var(--primary) 8%, transparent),
     0 0 32px -8px var(--glow),
     0 20px 50px -22px rgba(0, 0, 0, 0.6);
   transform: translateY(-1px);
 }
 
 .hero-gradient {
-  background: linear-gradient(135deg, #7c3aed 0%, #7c5cff 45%, #c026d3 100%);
-  box-shadow: 0 20px 60px -20px rgba(124, 92, 255, 0.5);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 85%, #0b0a10) 0%, var(--primary) 50%, color-mix(in srgb, var(--primary) 60%, #ffb547) 100%);
+  box-shadow: 0 20px 60px -20px var(--glow);
 }
 
 .text-gradient {
-  background: linear-gradient(135deg, #ffffff 0%, #d8ccff 55%, #a78bfa 100%);
+  background: linear-gradient(135deg, var(--foreground) 0%, color-mix(in srgb, var(--primary) 70%, var(--foreground)) 55%, color-mix(in srgb, var(--primary) 100%, var(--foreground) 30%) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .light .text-gradient {
-  background: linear-gradient(135deg, #241b56 0%, #6d4ff6 55%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #241b56 0%, color-mix(in srgb, var(--primary) 82%, #241b56) 55%, var(--primary) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -192,14 +196,14 @@ body {
 
 /* Subtle silver → violet numeric gradient for KPI values */
 .text-gradient-soft {
-  background: linear-gradient(135deg, var(--foreground) 0%, #cfc4ff 60%, #a78bfa 100%);
+  background: linear-gradient(135deg, var(--foreground) 0%, color-mix(in srgb, var(--primary) 65%, var(--foreground)) 55%, color-mix(in srgb, var(--primary) 100%, #a78bfa) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .light .text-gradient-soft {
-  background: linear-gradient(135deg, #241b56 0%, #6d4ff6 70%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #241b56 0%, color-mix(in srgb, var(--primary) 78%, #241b56) 70%, var(--primary) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -207,8 +211,8 @@ body {
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(139, 123, 255, 0.28); border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: rgba(139, 123, 255, 0.5); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--primary) 28%, transparent); border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--primary) 50%, transparent); border: 2px solid transparent; background-clip: content-box; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
@@ -231,3 +235,166 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------------------------------ */
+/* Premium "hand-crafted" finishing utilities (theme-aware)            */
+/* ------------------------------------------------------------------ */
+
+/* Display heading — tighter, refined tracking for hero/stat numerals */
+.font-display {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.035em;
+}
+
+/* Refined exit/entrance for splash dialogs */
+@keyframes sheetUp {
+  from { opacity: 0; transform: translate(-50%, 24px) scale(0.98); }
+  to   { opacity: 1; transform: translate(-50%, 0)    scale(1); }
+}
+.animate-sheet-up { animation: sheetUp 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Soft edge-glow lift for cards — pair with glass-panel */
+.card-lift {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.28s ease,
+              border-color 0.28s ease;
+}
+.card-lift:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px color-mix(in srgb, var(--primary) 8%, transparent),
+    0 0 28px -8px var(--glow),
+    0 24px 60px -28px rgba(0, 0, 0, 0.65);
+  transform: translateY(-2px);
+}
+.light .card-lift:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px color-mix(in srgb, var(--primary) 16%, transparent),
+    0 0 24px -10px var(--glow),
+    0 22px 50px -30px rgba(23, 21, 31, 0.28);
+}
+
+/* Gradient sheen sweep — animated over primary buttons / hero marks */
+@keyframes sheen {
+  0%   { transform: translateX(-130%) skewX(-18deg); }
+  60%  { transform: translateX(130%)  skewX(-18deg); }
+  100% { transform: translateX(130%)  skewX(-18deg); }
+}
+.sheen { position: relative; overflow: hidden; }
+.sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  left: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+.sheen:hover::after { animation: sheen 0.9s ease; }
+
+/* Breathing glow for brand accents (logo chip, active states) */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent), 0 0 22px 0 var(--glow); }
+  50%      { box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 8%, transparent), 0 0 30px 2px var(--glow); }
+}
+.animate-glow {
+  animation: glowPulse 3.6s ease-in-out infinite;
+}
+
+/* Subtle top vignette so the sidebar/topbar feel anchored, not floating:
+   pure overlay, never affects text contrast */
+.app-vignette::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, transparent), transparent 18%),
+    linear-gradient(0deg, color-mix(in srgb, var(--primary) 4%, transparent), transparent 20%);
+}
+.light .app-vignette::before {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 7%, transparent), transparent 18%),
+    linear-gradient(0deg, color-mix(in srgb, var(--primary) 5%, transparent), transparent 20%);
+}
+
+/* ------------------------------------------------------------------ */
+/* Design-system utilities (apply design-taste / design-system styles) */
+/* ------------------------------------------------------------------ */
+
+/* Sidebar active pill: soft rising gradient + left accent bar */
+.nav-item {
+  position: relative;
+}
+.nav-item-active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 20%, transparent), color-mix(in srgb, var(--primary) 5%, transparent) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.light .nav-item-active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 16%, transparent), color-mix(in srgb, var(--primary) 4%, transparent) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.nav-item-active::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 55%, #fff), var(--primary));
+  box-shadow: 0 0 10px 0 var(--glow);
+}
+
+/* Brand logo breathing halo (used on logo chip / mark) */
+.brand-aura {
+  animation: brandAura 5s ease-in-out infinite;
+}
+@keyframes brandAura {
+  0%, 100% { filter: drop-shadow(0 0 0px color-mix(in srgb, var(--primary) 0%, transparent)); }
+  50%      { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--primary) 55%, transparent)); }
+}
+
+/* Staggered entrance for stat grids — child delays via inline style */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Primary button premium: subtle radial glow + sheen on hover */
+.btn-premium {
+  position: relative;
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 55%), var(--primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 3px rgba(0, 0, 0, 0.35),
+    0 10px 30px -12px var(--glow);
+}
+.btn-premium:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent),
+    0 14px 36px -10px var(--glow);
+}
+.btn-premium:active { transform: scale(0.985); }
+
+/* Elegant hairline divider with a soft fade for page headers */
+.hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border) 22%, var(--border) 78%, transparent);
+}
+
+/* Focus ring shared by interactive elements (accessibility) */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--background), 0 0 0 6px color-mix(in srgb, var(--primary) 35%, transparent);
+  border-radius: var(--radius);
+}
+

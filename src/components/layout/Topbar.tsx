@@ -50,7 +50,12 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/55 backdrop-blur-xl flex items-center justify-between px-6 shrink-0">
-      <h1 className="text-lg font-semibold hidden sm:block">{pageTitle}</h1>
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="hidden sm:flex flex-col min-w-0">
+          <h1 className="font-display text-xl font-bold tracking-tight truncate">{pageTitle}</h1>
+          <div className="hairline w-24 mt-1 opacity-70" />
+        </div>
+      </div>
 
       <div className="flex items-center gap-2 ml-auto">
         <Button
@@ -58,13 +63,13 @@ export function Topbar() {
           size="icon"
           onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
           title={locale === 'es' ? t.configuracion.inglés : t.configuracion.español}
-          className="h-9 w-9"
+          className="h-9 w-9 focus-ring"
         >
           <Globe className="h-4 w-4" />
           <span className="text-xs font-mono ml-0.5">{locale.toUpperCase()}</span>
         </Button>
 
-        <Button variant="ghost" size="icon" className="h-9 w-9 relative">
+        <Button variant="ghost" size="icon" className="h-9 w-9 relative focus-ring">
           <Bell className="h-4 w-4" />
           <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-destructive text-[10px] text-white flex items-center justify-center">
             0
@@ -76,7 +81,7 @@ export function Topbar() {
             onClick={() => setShowUserMenu(!showUserMenu)}
             className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-muted/50 transition-colors cursor-pointer"
           >
-            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white text-sm font-semibold shadow-md shadow-primary/30">
+            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-white text-sm font-semibold shadow-md shadow-primary/30">
               {user?.user_metadata?.avatar_url ? (
                 <Image
                   src={user.user_metadata.avatar_url}

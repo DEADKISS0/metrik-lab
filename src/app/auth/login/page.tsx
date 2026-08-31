@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useRouter } from 'next/navigation'
-import { Loader2, Mail, Lock, Eye, EyeOff, Sparkles, Calendar, Users, BarChart3 } from 'lucide-react'
+import { Loader2, Mail, Lock, Eye, EyeOff, Calendar, Users, BarChart3 } from 'lucide-react'
+import { LogoMark } from '@/components/brand/logo-mark'
 import toast from 'react-hot-toast'
 
 export default function LoginPage() {
@@ -73,13 +74,12 @@ export default function LoginPage() {
 
       {/* Brand panel (desktop) */}
       <div className="hidden lg:flex w-[46%] flex-col justify-between p-12 relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-fuchsia-600 flex items-center justify-center shadow-lg shadow-primary/30">
-            <Sparkles className="h-5 w-5 text-white" />
-          </div>
-          <span className="font-bold text-xl tracking-tight">Metrik<span className="text-primary">·</span>Lab</span>
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-amber-500/[0.04] pointer-events-none" />
+        <div className="relative flex items-center gap-3">
+          <LogoMark className="h-10 w-10 brand-aura" />
+          <span className="font-display font-bold text-xl tracking-tight">Metrik<span className="text-primary">·</span>Lab</span>
         </div>
-        <div>
+        <div className="relative">
           <h1 className="text-4xl font-bold tracking-tight text-gradient leading-[1.15]">
             Controla tu agencia,<br />decide con datos.
           </h1>
@@ -100,20 +100,18 @@ export default function LoginPage() {
             ))}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">© 2026 Metrik·Lab — Panel interno</p>
+        <p className="relative text-xs text-muted-foreground">© 2026 Metrik·Lab — Panel interno</p>
       </div>
 
       {/* Form column */}
       <div className="flex-1 flex items-center justify-center p-4 relative z-10">
         <div className="w-full max-w-md animate-fade-in">
           <div className="lg:hidden flex justify-center mb-6">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-fuchsia-600 flex items-center justify-center shadow-xl shadow-primary/40">
-              <Sparkles className="h-7 w-7 text-white" />
-            </div>
+            <LogoMark className="h-14 w-14" />
           </div>
 
           <div className="glass-panel rounded-2xl p-8">
-            <h2 className="text-xl font-semibold text-center mb-6">
+            <h2 className="text-xl font-semibold text-center mb-6 font-display tracking-tight">
               {isSignUp ? 'Crear cuenta' : 'Bienvenido a tu dashboard'}
             </h2>
 
@@ -135,7 +133,7 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
-              <Button type="submit" disabled={loading} className="w-full h-12 text-base font-medium">
+              <Button type="submit" disabled={loading} className="w-full h-12 text-base font-medium shadow-lg shadow-primary/25">
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}
               </Button>
             </form>
@@ -169,7 +167,7 @@ export default function LoginPage() {
           </div>
 
           <p className="text-center text-xs text-muted-foreground mt-6 flex items-center justify-center gap-1">
-            <Sparkles className="h-3 w-3 text-primary" />
+            <LogoMark className="h-3.5 w-3.5" />
             Tu organizador personal y de negocios
           </p>
         </div>

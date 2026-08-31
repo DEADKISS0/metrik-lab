@@ -79,6 +79,7 @@ export interface Translations {
     sinNotificaciones: string; modoClaro: string; modoOscuro: string; modoNegro: string
     temaSistema: string; temaOscuroDesc: string; temaClaroDesc: string; temaSistemaDesc: string
     español: string; inglés: string; guardado: string
+    menuOrden: string
   }
   bugs: {
     reportar: string; reportado: string; descripcion: string; placeholder: string
@@ -219,7 +220,8 @@ const es: Translations = {
     notificacionesAmbas: 'Ambas',     sinNotificaciones: 'Sin notificaciones',
     modoClaro: 'Claro', modoOscuro: 'Oscuro', modoNegro: 'Negro',
     temaSistema: 'Sistema', temaOscuroDesc: 'Studio Noir para la noche', temaClaroDesc: 'Papel brillante y limpio', temaSistemaDesc: 'Sigue la configuración de tu dispositivo',
-    español: 'Español', inglés: 'English', guardado: 'Guardado'
+    español: 'Español', inglés: 'English', guardado: 'Guardado',
+    menuOrden: 'Orden del menú lateral'
   },
   bugs: {
     reportar: 'Reportar un bug', reportado: 'Bug reportado, ¡gracias!', descripcion: '¿Qué pasó?',
@@ -379,7 +381,8 @@ const en: Translations = {
     notificacionesAmbas: 'Both',     sinNotificaciones: 'No notifications',
     modoClaro: 'Light', modoOscuro: 'Dark', modoNegro: 'Black',
     temaSistema: 'System', temaOscuroDesc: 'Studio Noir for the night', temaClaroDesc: 'Bright, crisp paper', temaSistemaDesc: 'Follows your device setting',
-    español: 'Español', inglés: 'English', guardado: 'Saved'
+    español: 'Español', inglés: 'English', guardado: 'Saved',
+    menuOrden: 'Sidebar menu order'
   },
   bugs: {
     reportar: 'Report a bug', reportado: 'Bug reported, thanks!', descripcion: 'What happened?',

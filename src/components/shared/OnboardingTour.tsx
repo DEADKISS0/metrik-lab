@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useApp } from '@/contexts/AppContext'
 import { useTour, WELCOME_KEY } from '@/contexts/TourContext'
+import { usePersonalization } from '@/contexts/PersonalizationContext'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   LayoutDashboard, Users, FolderKanban, UserCog, Calendar,
-  Receipt, BarChart3, Upload, ChevronLeft, ChevronRight, Sparkles,
+  Receipt, BarChart3, Upload, ChevronLeft, ChevronRight,
 } from 'lucide-react'
+import { LogoMark } from '@/components/brand/logo-mark'
 
 // Order mirrors the sidebar; each step navigates to its section
 const STEPS = [
@@ -32,16 +34,21 @@ function markSeen() {
 export function OnboardingTour() {
   const { t } = useApp()
   const { showWelcome, showTour, open, startTour, close, finish } = useTour()
+  const personalizationReady = usePersonalization().ready
+  const personalizationOnboarded = usePersonalization().onboarded
   const router = useRouter()
   const pathname = usePathname()
   const [index, setIndex] = useState(0)
   const [high, setHigh] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
 
-  // Auto-open welcome portal on first authenticated dashboard visit
+  // Auto-open welcome portal on first authenticated dashboard visit.
+  // Deferred until personalization has loaded AND, for a brand-new user, until the
+  // onboarding questionnaire is finished — so the help tour follows the quiz
+  // instead of appearing underneath it.
   const autoOpened = useRef(false)
   useEffect(() => {
     if (autoOpened.current) return
-    if (!showWelcome && !showTour && pathname?.startsWith('/dashboard')) {
+    if (!showWelcome && !showTour && pathname?.startsWith('/dashboard') && personalizationReady && personalizationOnboarded) {
       let seen = false
       try {
         seen = localStorage.getItem(WELCOME_KEY) === '1'
@@ -53,7 +60,7 @@ export function OnboardingTour() {
       }
     }
     return undefined
-  }, [pathname, showWelcome, showTour, open])
+  }, [pathname, showWelcome, showTour, open, personalizationReady, personalizationOnboarded])
 
   // Spotlight: keep highlight synced to the active sidebar link
   useEffect(() => {
@@ -108,11 +115,9 @@ export function OnboardingTour() {
       <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in" aria-hidden />
         <div className="relative glass-panel rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl animate-scale-in overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-fuchsia-500 to-amber-500" />
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-primary/60 to-amber-500/70" />
           <div className="flex items-center gap-3 mb-1">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-fuchsia-600 flex items-center justify-center shadow-lg shadow-primary/30">
-              <Sparkles className="h-5 w-5 text-white" />
-            </div>
+            <LogoMark className="h-11 w-11" />
             <div>
               <h2 className="text-xl font-bold tracking-tight">{t.tour.bienvenido}</h2>
               <p className="text-xs text-muted-foreground">Metrik<span className="text-primary">·</span>Lab</p>
@@ -125,7 +130,7 @@ export function OnboardingTour() {
           {/* Carousel */}
           <div className="mt-6 relative">
             <div className="glass-panel-hover glass-panel rounded-2xl p-6 text-center min-h-[190px] flex flex-col items-center justify-center">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/30 to-fuchsia-500/20 ring-1 ring-primary/30 flex items-center justify-center mb-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/30 to-primary/10 ring-1 ring-primary/30 flex items-center justify-center mb-4">
                 <Icon className="h-8 w-8 text-primary" />
               </div>
               <h3 className="text-lg font-semibold">{t.tour.pasos[index].title}</h3>
@@ -194,62 +199,74 @@ export function OnboardingTour() {
   if (showTour) {
     return (
       <>
-        {/* Dim overlay with a cutout (spotlight) around the active sidebar item */}
+        {/* Moving spotlight: a cutout that GLIDES between sidebar items.
+            Using box-shadow spread keeps top/left/width/height CSS-animatable
+            (a clip-path polygon cannot transition coordinates smoothly). */}
         {high && (
           <div
-            className="fixed inset-0 z-[60]"
+            className="fixed z-[60] rounded-xl pointer-events-none animate-fade-in"
             style={{
-              clipPath: `polygon(
-                0% 0%, 100% 0%, 100% 100%, 0% 100%,
-                0% ${high.top}px,
-                ${high.left}px ${high.top}px,
-                ${high.left}px ${high.top + high.height}px,
-                ${high.left + high.width}px ${high.top + high.height}px,
-                ${high.left + high.width}px ${high.top}px,
-                ${high.left}px ${high.top}px,
-                0% ${high.top}px
-              )`,
-              background: 'rgba(0,0,0,0.6)',
+              top: high.top,
+              left: high.left,
+              width: high.width,
+              height: high.height,
+              transition: 'top 0.55s cubic-bezier(0.22,1,0.36,1), left 0.55s cubic-bezier(0.22,1,0.36,1), width 0.55s cubic-bezier(0.22,1,0.36,1), height 0.55s cubic-bezier(0.22,1,0.36,1)',
+              boxShadow: '0 0 0 9999px var(--tour-shade)',
             }}
             aria-hidden
           />
         )}
-        {/* Pulsing ring around the highlighted item */}
+        {/* Pulsing ring around the highlighted item (follows the same glide) */}
         {high && (
           <div
-            className="fixed z-[61] rounded-xl ring-2 ring-primary shadow-[0_0_0_4px_rgba(124,92,255,0.35),0_0_32px_rgba(124,92,255,0.6)] animate-pulse pointer-events-none"
+            className="fixed z-[61] rounded-xl ring-2 ring-primary shadow-[0_0_0_5px_rgba(124,92,255,0.35)] pointer-events-none animate-pulse"
             style={{
               top: high.top - 4,
               left: high.left - 4,
               width: high.width + 8,
               height: high.height + 8,
+              transition: 'top 0.55s cubic-bezier(0.22,1,0.36,1), left 0.55s cubic-bezier(0.22,1,0.36,1), width 0.55s cubic-bezier(0.22,1,0.36,1), height 0.55s cubic-bezier(0.22,1,0.36,1)',
             }}
           />
         )}
 
         {/* Tour card */}
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[62] glass-panel rounded-2xl p-5 w-[min(92vw,480px)] shadow-2xl animate-scale-in">
+        <div
+          key={index}
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[62] glass-panel rounded-2xl p-5 w-[min(92vw,480px)] shadow-2xl animate-scale-in"
+        >
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-primary">
               {index + 1} / {total}
             </span>
             <span className="text-[11px] text-muted-foreground">{t.tour.reintentar}</span>
           </div>
-          <div className="h-1 rounded-full bg-muted-foreground/20 mb-4">
+          <div className="h-1 rounded-full bg-muted-foreground/20 mb-4 overflow-hidden">
             <div
-              className="h-1 rounded-full bg-primary transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-primary via-primary/60 to-amber-500/80 transition-all duration-500 ease-out"
               style={{ width: `${((index + 1) / total) * 100}%` }}
             />
           </div>
-          <div className="flex items-start gap-3">
+
+          {/* Step copy — keyed so it re-animates on every passage */}
+          <div key={`copy-${index}`} className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-primary/15 ring-1 ring-primary/25 flex items-center justify-center shrink-0">
               <Icon className="h-5 w-5 text-primary" />
             </div>
-            <div>
+            <div className="animate-slide-in">
               <h3 className="font-semibold">{t.tour.pasos[index].title}</h3>
               <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{t.tour.pasos[index].desc}</p>
             </div>
           </div>
+
+          {/* Where in the app you are — dynamic breadcrumb chip */}
+          <div key={`pill-${index}`} className="mt-4 flex items-center gap-2 rounded-xl border border-border/50 bg-muted/40 px-3 py-2 animate-slide-in">
+            <span className="text-[11px] font-mono text-primary uppercase tracking-wider">
+              {STEPS[index].path === '/dashboard' ? 'resumen' : STEPS[index].path.replace('/dashboard/', '')}
+            </span>
+            <span className="text-[11px] text-muted-foreground">· Sección {index + 1} de {total}</span>
+          </div>
+
           <div className="flex items-center justify-between mt-5">
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={handlePrev} disabled={index === 0}>
@@ -285,6 +302,11 @@ export function OnboardingTour() {
               {t.tour.cerrar}
             </Button>
           </div>
+          {index === 0 && (
+            <p className="mt-3 text-center text-[11px] text-muted-foreground/80">
+              La luz violeta marca en qué apartado estás — pulsa Siguiente para recorrerlos todos.
+            </p>
+          )}
         </div>
       </>
     )

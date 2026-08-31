@@ -6,11 +6,24 @@ import { cn, getInitials } from '@/lib/utils'
 import { useApp } from '@/contexts/AppContext'
 import { useSidebar } from '@/contexts/SidebarContext'
 import { useAuth } from '@/contexts/AuthContext'
+import { usePersonalization } from '@/contexts/PersonalizationContext'
 import { createClient } from '@/lib/supabase/client'
+import { LogoMark } from '@/components/brand/logo-mark'
 import {
   LayoutDashboard, Users, FolderKanban, Calendar, UserCog,
-  Receipt, BarChart3, Settings, ChevronLeft, ChevronRight, Upload, Sparkles, LogOut
+  Receipt, BarChart3, Settings, ChevronLeft, ChevronRight, Upload, LogOut
 } from 'lucide-react'
+
+type IconType = typeof LayoutDashboard
+
+interface NavItem {
+  key: string
+  href: string
+  label: string
+  icon: IconType
+  /** section grouping label */
+  section: string
+}
 
 export function Sidebar() {
   const pathname = usePathname()
@@ -19,32 +32,33 @@ export function Sidebar() {
   const { user } = useAuth()
   const supabase = createClient()
   const { collapsed, setCollapsed } = useSidebar()
+  const { sidebar_order } = usePersonalization()
 
-  const sections: { label: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
-    {
-      label: t.nav.dashboard,
-      items: [
-        { href: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
-        { href: '/dashboard/calendario', label: t.nav.calendario, icon: Calendar },
-      ],
-    },
-    {
-      label: t.nav.clientes,
-      items: [
-        { href: '/dashboard/clientes', label: t.nav.clientes, icon: Users },
-        { href: '/dashboard/proyectos', label: t.nav.proyectos, icon: FolderKanban },
-        { href: '/dashboard/equipo', label: t.nav.equipo, icon: UserCog },
-        { href: '/dashboard/gastos', label: t.nav.gastos, icon: Receipt },
-        { href: '/dashboard/reportes', label: t.nav.reportes, icon: BarChart3 },
-        { href: '/dashboard/importar', label: 'Importar', icon: Upload },
-      ],
-    },
-    {
-      label: t.nav.configuracion,
-      items: [
-        { href: '/dashboard/configuracion', label: t.nav.configuracion, icon: Settings },
-      ],
-    },
+  // Canonical, flat catalog of nav items (kept in section order).
+  const allItems: NavItem[] = [
+    { key: 'dashboard', href: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard, section: 'principal' },
+    { key: 'calendario', href: '/dashboard/calendario', label: t.nav.calendario, icon: Calendar, section: 'principal' },
+    { key: 'clientes', href: '/dashboard/clientes', label: t.nav.clientes, icon: Users, section: 'gestion' },
+    { key: 'proyectos', href: '/dashboard/proyectos', label: t.nav.proyectos, icon: FolderKanban, section: 'gestion' },
+    { key: 'equipo', href: '/dashboard/equipo', label: t.nav.equipo, icon: UserCog, section: 'gestion' },
+    { key: 'gastos', href: '/dashboard/gastos', label: t.nav.gastos, icon: Receipt, section: 'gestion' },
+    { key: 'reportes', href: '/dashboard/reportes', label: t.nav.reportes, icon: BarChart3, section: 'gestion' },
+    { key: 'importar', href: '/dashboard/importar', label: 'Importar', icon: Upload, section: 'gestion' },
+    { key: 'config', href: '/dashboard/configuracion', label: t.nav.configuracion, icon: Settings, section: 'config' },
+  ]
+
+  // Reorder the user-facing nav (everything except the pinned Configuracion item)
+  // according to sidebar_order when present; otherwise the default order wins.
+  const order =
+    Array.isArray(sidebar_order) && sidebar_order.length > 0
+      ? sidebar_order
+      : allItems.filter((i) => i.section !== 'config').map((i) => i.key)
+
+  const navItems: NavItem[] = [
+    ...allItems
+      .filter((i) => i.section !== 'config')
+      .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)),
+    allItems.find((i) => i.section === 'config')!,
   ]
 
   const handleSignOut = async () => {
@@ -60,54 +74,51 @@ export function Sidebar() {
       )}
     >
       <div className="flex items-center gap-3 px-4 h-16 border-b border-border/50 shrink-0">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-fuchsia-600 flex items-center justify-center shrink-0 shadow-lg shadow-primary/30">
-          <Sparkles className="h-4 w-4 text-white" />
-        </div>
+        <LogoMark className="h-9 w-9 shrink-0 brand-aura" />
         {!collapsed && (
-          <span className="font-bold text-lg tracking-tight">
+          <span className="font-display font-bold text-lg tracking-tight">
             Metrik<span className="text-primary">·</span>Lab
           </span>
         )}
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-4">
-        {sections.map((section) => (
-          <div key={section.label}>
-            {!collapsed && (
-              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
-                {section.label}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {section.items.map((item) => {
-                const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname?.startsWith(item.href))
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                      isActive
-                        ? 'bg-gradient-to-r from-primary/25 to-primary/8 text-white ring-1 ring-primary/25'
-                        : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
-                    )}
-                    title={collapsed ? item.label : undefined}
-                  >
-                    <item.icon className="h-5 w-5 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Link>
-                )
-              })}
+        {navItems.map((item, i) => {
+          const prev = navItems[i - 1]
+          const showHeader = !collapsed && (!prev || prev.section !== item.section)
+          const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname?.startsWith(item.href))
+          return (
+            <div key={item.key}>
+              {showHeader && (
+                <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+                  {item.section === 'config' ? t.nav.configuracion : item.section === 'principal' ? t.nav.dashboard : t.nav.clientes}
+                </p>
+              )}
+              <Link
+                href={item.href}
+                className={cn(
+                  'nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
+                  isActive
+                    ? 'nav-item-active text-foreground ring-1 ring-primary/20'
+                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                )}
+                title={collapsed ? item.label : undefined}
+              >
+                <item.icon
+                  className={cn('h-5 w-5 shrink-0 transition-colors', isActive ? 'text-primary' : '')}
+                />
+                {!collapsed && <span>{item.label}</span>}
+              </Link>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </nav>
 
       {/* User profile */}
       <div className="border-t border-border/50 shrink-0">
         {!collapsed && (
           <div className="flex items-center gap-3 px-4 py-3">
-            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-fuchsia-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-white text-xs font-semibold shrink-0">
               {getInitials(user?.user_metadata?.full_name || user?.email || 'U')}
             </div>
             <div className="min-w-0 flex-1">

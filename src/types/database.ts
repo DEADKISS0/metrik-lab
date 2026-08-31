@@ -16,6 +16,13 @@ export interface Database {
           avatar_url: string | null
           notification_pref: 'popup' | 'email' | 'both' | 'none'
           language: 'es' | 'en'
+          perfil_tipo: 'persona' | 'emprendedor' | 'agencia_pequena' | 'empresa' | null
+          negocio_nombre: string | null
+          negocio_desc: string | null
+          color_primario: string | null
+          marca_icono: string | null
+          sidebar_order: Json | null
+          onboarded: boolean | null
           created_at: string
         }
         Insert: {
@@ -24,6 +31,13 @@ export interface Database {
           avatar_url?: string | null
           notification_pref?: 'popup' | 'email' | 'both' | 'none'
           language?: 'es' | 'en'
+          perfil_tipo?: 'persona' | 'emprendedor' | 'agencia_pequena' | 'empresa' | null
+          negocio_nombre?: string | null
+          negocio_desc?: string | null
+          color_primario?: string | null
+          marca_icono?: string | null
+          sidebar_order?: Json | null
+          onboarded?: boolean | null
           created_at?: string
         }
         Update: {
@@ -32,6 +46,13 @@ export interface Database {
           avatar_url?: string | null
           notification_pref?: 'popup' | 'email' | 'both' | 'none'
           language?: 'es' | 'en'
+          perfil_tipo?: 'persona' | 'emprendedor' | 'agencia_pequena' | 'empresa' | null
+          negocio_nombre?: string | null
+          negocio_desc?: string | null
+          color_primario?: string | null
+          marca_icono?: string | null
+          sidebar_order?: Json | null
+          onboarded?: boolean | null
           created_at?: string
         }
         Relationships: []
