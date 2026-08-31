@@ -232,10 +232,16 @@ CREATE POLICY "Users can update own invitaciones" ON invitaciones FOR UPDATE USI
 CREATE POLICY "Users can delete own invitaciones" ON invitaciones FOR DELETE USING (auth.uid() = owner_id);
 
 -- Function to create profile on signup
+-- SECURITY DEFINER + search_path fijo y EXECUTE restringido (los advisors de
+-- Supabase marcan search_path mutable y la exposicion por RPC como mejoras de seguridad).
 CREATE OR REPLACE FUNCTION handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
-  INSERT INTO profiles (id, full_name, avatar_url)
+  INSERT INTO public.profiles (id, full_name, avatar_url)
   VALUES (
     NEW.id,
     NEW.raw_user_meta_data->>'full_name',
@@ -243,7 +249,11 @@ BEGIN
   );
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+-- El trigger lo invoca Supabase Auth internamente; ningun rol de la app necesita
+-- llamarla via RPC. Restringimos EXECUTE a anon/authenticated.
+REVOKE EXECUTE ON FUNCTION handle_new_user() FROM anon, authenticated;
 
 -- Trigger to create profile on signup
 CREATE OR REPLACE TRIGGER on_auth_user_created
