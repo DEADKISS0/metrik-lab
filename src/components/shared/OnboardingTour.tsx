@@ -304,7 +304,7 @@ export function OnboardingTour() {
           </div>
           {index === 0 && (
             <p className="mt-3 text-center text-[11px] text-muted-foreground/80">
-              La luz violeta marca en qué apartado estás — pulsa Siguiente para recorrerlos todos.
+              La luz de tu color marca en qué apartado estás — pulsa Siguiente para recorrerlos todos.
             </p>
           )}
         </div>
