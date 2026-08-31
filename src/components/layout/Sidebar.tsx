@@ -32,7 +32,7 @@ export function Sidebar() {
   const { user } = useAuth()
   const supabase = createClient()
   const { collapsed, setCollapsed } = useSidebar()
-  const { sidebar_order } = usePersonalization()
+  const { sidebar_order, ready } = usePersonalization()
 
   // Canonical, flat catalog of nav items (kept in section order).
   const allItems: NavItem[] = [
@@ -49,10 +49,14 @@ export function Sidebar() {
 
   // Reorder the user-facing nav (everything except the pinned Configuracion item)
   // according to sidebar_order when present; otherwise the default order wins.
-  const order =
-    Array.isArray(sidebar_order) && sidebar_order.length > 0
-      ? sidebar_order
-      : allItems.filter((i) => i.section !== 'config').map((i) => i.key)
+  // We only apply the persisted order once the personalization has loaded from the
+  // DB (`ready`), so the server and client first paints are identical. Applying it
+  // during SSR would mismatch the client (which still has the default) and trigger
+  // a React hydration warning.
+  const persisted = ready && Array.isArray(sidebar_order) && sidebar_order.length > 0
+  const order = persisted
+    ? sidebar_order
+    : allItems.filter((i) => i.section !== 'config').map((i) => i.key)
 
   const navItems: NavItem[] = [
     ...allItems

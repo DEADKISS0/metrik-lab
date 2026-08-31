@@ -37,6 +37,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cursor mcp (puede contener credenciales)
+.cursor/mcp.json
+.cursor/mcp.local.json
+!/.cursor/
+
 # supabase local
 supabase/.temp/
 

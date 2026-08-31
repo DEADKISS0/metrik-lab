@@ -18,11 +18,15 @@ const AppContext = createContext<AppState>({
 })
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => {
-    if (typeof window === 'undefined') return 'es'
+  // Estado inicial determinístico para que el SSR y el primer render del cliente
+  // coincidan. Leer localStorage en el inicializador de useState produce un
+  // hydration mismatch (los textos traducidos difieren entre servidor y cliente).
+  const [locale, setLocaleState] = useState<Locale>('es')
+
+  useEffect(() => {
     const saved = localStorage.getItem('metrik-locale')
-    return saved === 'en' || saved === 'es' ? saved : 'es'
-  })
+    if (saved === 'en') setLocaleState('en')
+  }, [])
 
   useEffect(() => {
     document.documentElement.lang = locale
