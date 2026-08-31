@@ -115,6 +115,7 @@ export default function ConfiguracionPage() {
   const [notificationPref, setNotificationPref] = useState<NotificationPref>('popup')
   const [language, setLanguage] = useState<Language>('es')
   const [saving, setSaving] = useState(false)
+  const [showGcHint, setShowGcHint] = useState(false)
   const { sidebar_order: savedOrder, save: savePersonalization, openOnboarding, onboarded, onboardingOpen } = usePersonalization()
   const [order, setOrder] = useState<string[]>(
     Array.isArray(savedOrder) && savedOrder.length > 0 ? savedOrder : DEFAULT_SIDEBAR_ORDER
@@ -533,6 +534,24 @@ const fetcher = useCallback(async () => {
             <p className="text-xs text-muted-foreground mt-3">
               {t.calendario.conectarDescripcion}
             </p>
+            {!googleConn && (
+              <button
+                type="button"
+                onClick={() => setShowGcHint((v) => !v)}
+                className="mt-2 text-[11px] text-primary underline-offset-2 hover:underline cursor-pointer"
+              >
+                {showGcHint ? 'Ocultar ayuda de conexión' : '¿Google te muestra «acceso bloqueado» o «solicitud no válida»? Solución'}
+              </button>
+            )}
+            {!googleConn && showGcHint && (
+              <div className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-3 space-y-1.5 text-xs text-amber-700 dark:text-amber-300/90">
+                <p className="font-semibold">Registra esta URI de redirección en tu OAuth Client de tipo Web:</p>
+                <code className="block rounded-lg border border-amber-500/30 bg-white/60 dark:bg-black/20 px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap overflow-x-auto">
+                  {typeof window !== 'undefined' ? `${window.location.origin}/auth/google-calendar/callback` : '/auth/google-calendar/callback'}
+                </code>
+                <p>Y si solo puedes conectar ciertos correos, añádelos en «Test users» (OAuth consent screen), o publica la app a Producción para que cualquiera conecte.</p>
+              </div>
+            )}
           </div>
         </Reveal>
       )}
