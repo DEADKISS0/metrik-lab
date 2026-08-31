@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, Link as LinkIcon, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
 import type { GoogleToken } from '@/lib/types'
@@ -63,11 +63,13 @@ export default function CalendarioPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [form, setForm] = useState<FormState>(emptyForm())
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingGoogleId, setEditingGoogleId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const router = useRouter()
   const [gcToken, setGcToken] = useState<GoogleToken | null>(null)
   const [gcLoading, setGcLoading] = useState(true)
   const [gcErrorHint, setGcErrorHint] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
 
   const monthStart = useMemo(
     () => new Date(viewDate.getFullYear(), viewDate.getMonth(), 1),
@@ -153,6 +155,39 @@ const fetcher = useCallback(async () => {
   const eventosHoy = data?.eventosHoy ?? []
   const clientes = data?.clientes ?? []
 
+  const runSync = useCallback(async (silent = false) => {
+    if (syncing) return
+    setSyncing(true)
+    try {
+      const res = await fetch('/api/google-calendar/sync')
+      const data = await res.json().catch(() => null)
+      if (!res.ok) {
+        const msg = data?.error === 'google_refresh_failed'
+          ? 'No se pudo refrescar la sesión de Google. Vuelve a conectar.'
+          : data?.error === 'google_list_failed'
+            ? 'La API de Google Calendar no está habilitada o el permiso caducó.'
+            : t.common.error
+        if (!silent) toast.error(msg)
+        return
+      }
+      if (!silent) toast.success(`Sincronizado: ${data.downloaded ?? 0} nuevos de Google`)
+      reload()
+    } catch {
+      if (!silent) toast.error(t.common.error)
+    } finally {
+      setSyncing(false)
+    }
+  }, [syncing, t, reload])
+
+  // Auto-sincronizar una vez al entrar cuando hay calendario de Google conectado.
+  useEffect(() => {
+    if (gcToken && !gcLoading) {
+      const doSync = async () => { await runSync(true) }
+      void doSync()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!gcToken, gcLoading])
+
   const daysInMonth = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0).getDate()
   const firstDay = (new Date(viewDate.getFullYear(), viewDate.getMonth(), 1).getDay() + 6) % 7
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1)
@@ -173,6 +208,7 @@ const fetcher = useCallback(async () => {
 
   const openCreate = (day?: number) => {
     setEditingId(null)
+    setEditingGoogleId(null)
     const f = emptyForm()
     if (day != null) {
       const d = new Date(viewDate.getFullYear(), viewDate.getMonth(), day, 9, 0)
@@ -186,6 +222,7 @@ const fetcher = useCallback(async () => {
 
   const openEdit = (event: CalendarioEvento) => {
     setEditingId(event.id)
+    setEditingGoogleId(event.google_event_id ?? null)
     setForm({
       titulo: event.titulo,
       descripcion: event.descripcion ?? '',
@@ -211,6 +248,7 @@ const fetcher = useCallback(async () => {
         cliente_id: form.cliente_id || null,
         color: form.color,
       }
+      let localId = editingId
       if (editingId) {
         const { error: updateError } = await supabase
           .from('calendario_eventos')
@@ -220,14 +258,43 @@ const fetcher = useCallback(async () => {
         if (updateError) throw updateError
         toast.success(t.calendario.eventoActualizado)
       } else {
-        const { error: insertError } = await supabase
+        const { data, error: insertError } = await supabase
           .from('calendario_eventos')
           .insert({ ...payload, owner_id: user.id })
+          .select('id')
+          .single()
         if (insertError) throw insertError
+        localId = data?.id ?? null
         toast.success(t.calendario.eventoCreado)
       }
+
+      // Reflejar en Google Calendar si está conectado.
+      if (gcToken) {
+        try {
+          const res = await fetch('/api/google-calendar/event', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              event: payload,
+              google_event_id: editingGoogleId,
+            }),
+          })
+          const data = await res.json().catch(() => null)
+          if (res.ok && data?.synced && localId) {
+            await supabase
+              .from('calendario_eventos')
+              .update({ google_event_id: data.google_event_id })
+              .eq('id', localId)
+              .eq('owner_id', user.id)
+          }
+        } catch {
+          // No bloqueamos el guardado local si la sincronización falla.
+        }
+      }
+
       setDialogOpen(false)
       setEditingId(null)
+      setEditingGoogleId(null)
       reload()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t.common.error)
@@ -241,6 +308,18 @@ const fetcher = useCallback(async () => {
     if (!window.confirm(t.calendario.confirmarEliminar)) return
     setSaving(true)
     try {
+      // Borrar también de Google si el evento es de Google Calendar.
+      if (editingGoogleId) {
+        try {
+          await fetch('/api/google-calendar/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ google_event_id: editingGoogleId }),
+          })
+        } catch {
+          // No bloqueamos la eliminación local.
+        }
+      }
       const { error } = await supabase
         .from('calendario_eventos')
         .delete()
@@ -250,6 +329,7 @@ const fetcher = useCallback(async () => {
       toast.success(t.common.exito)
       setDialogOpen(false)
       setEditingId(null)
+      setEditingGoogleId(null)
       reload()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t.common.error)
@@ -280,6 +360,12 @@ const fetcher = useCallback(async () => {
           <Button variant="outline" className="gap-2" onClick={connectGoogle}>
             <LinkIcon className="h-4 w-4" />
             {t.calendario.conectarGoogle}
+          </Button>
+        )}
+        {gcToken && !gcLoading && (
+          <Button variant="outline" className="gap-2" onClick={() => runSync()} disabled={syncing}>
+            <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? t.common.cargando : t.calendario.sincronizar}
           </Button>
         )}
         <Button className="gap-2" onClick={() => openCreate()}>
@@ -439,7 +525,7 @@ const fetcher = useCallback(async () => {
         </div>
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingId(null) }}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setEditingId(null); setEditingGoogleId(null) } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editingId ? t.calendario.editarEvento : t.calendario.nuevoEvento}</DialogTitle>

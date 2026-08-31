@@ -39,7 +39,7 @@ export interface Translations {
     todoDia: string; cliente: string; sinCliente: string; recordatorio: string
     minutos: string; horas: string; dia: string; semana: string; mes: string
     sinEventos: string; hoy: string; eventoCreado: string; eventoActualizado: string
-    confirmarEliminar: string
+    confirmarEliminar: string; sincronizar: string
   }
   equipo: {
     titulo: string; subtitulo: string; nuevoColaborador: string; editarColaborador: string
@@ -162,6 +162,7 @@ const es: Translations = {
     titulo: 'Calendario', subtitulo: 'Organiza tu tiempo y eventos',
     conectarGoogle: 'Conectar Google Calendar', desconectarGoogle: 'Desconectar',
     conectarDescripcion: 'Sincroniza tu calendario de Google para ver todos tus eventos en un solo lugar',
+    sincronizar: 'Sincronizar',
     nuevoEvento: 'Nuevo evento', editarEvento: 'Editar evento',
     titulo_label: 'Título', descripcion: 'Descripción', fechaInicio: 'Fecha y hora inicio',
     fechaFin: 'Fecha y hora fin', todoDia: 'Todo el día', cliente: 'Cliente',
@@ -328,6 +329,7 @@ const en: Translations = {
     titulo: 'Calendar', subtitulo: 'Organize your time and events',
     conectarGoogle: 'Connect Google Calendar', desconectarGoogle: 'Disconnect',
     conectarDescripcion: 'Sync your Google calendar to see all your events in one place',
+    sincronizar: 'Sync',
     nuevoEvento: 'New event', editarEvento: 'Edit event',
     titulo_label: 'Title', descripcion: 'Description', fechaInicio: 'Start date & time',
     fechaFin: 'End date & time', todoDia: 'All day', cliente: 'Client',
