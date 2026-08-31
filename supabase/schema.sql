@@ -316,7 +316,8 @@ CREATE TABLE IF NOT EXISTS google_tokens (
   scope TEXT,
   calendar_email TEXT,
   created_at TIMESTAMPTZ DEFAULT now(),
-  updated_at TIMESTAMPTZ DEFAULT now()
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT google_tokens_owner_id_key UNIQUE (owner_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_google_tokens_owner ON google_tokens(owner_id);

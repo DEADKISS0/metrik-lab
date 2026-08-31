@@ -119,10 +119,14 @@ CREATE TABLE IF NOT EXISTS google_tokens (
   scope TEXT,
   calendar_email TEXT,
   created_at TIMESTAMPTZ DEFAULT now(),
-  updated_at TIMESTAMPTZ DEFAULT now()
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT google_tokens_owner_id_key UNIQUE (owner_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_google_tokens_owner ON google_tokens(owner_id);
+-- Aseguramos el UNIQUE por si la tabla ya existía sin él (requerido por el
+-- upsert ON CONFLICT (owner_id) del callback de Google Calendar).
+ALTER TABLE google_tokens DROP CONSTRAINT IF EXISTS google_tokens_owner_id_key;
+ALTER TABLE google_tokens ADD CONSTRAINT google_tokens_owner_id_key UNIQUE (owner_id);
 
 ALTER TABLE google_tokens ENABLE ROW LEVEL SECURITY;
 
