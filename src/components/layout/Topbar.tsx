@@ -6,9 +6,10 @@ import { useApp } from '@/contexts/AppContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { getInitials } from '@/lib/utils'
-import { Globe, LogOut, Settings, Menu } from 'lucide-react'
+import { Globe, LogOut, Settings, Menu, Sun, Moon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect, useRef } from 'react'
+import { useTheme } from 'next-themes'
 import { useSidebar } from '@/contexts/SidebarContext'
 import { NotificationsMenu } from '@/components/layout/NotificationsMenu'
 
@@ -31,6 +32,7 @@ export function Topbar() {
   const router = useRouter()
   const supabase = createClient()
   const { setMobileOpen } = useSidebar()
+  const { resolvedTheme, setTheme } = useTheme()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -79,6 +81,17 @@ export function Topbar() {
         >
           <Globe className="h-4 w-4" />
           <span className="text-xs font-mono ml-0.5 hidden sm:inline">{locale.toUpperCase()}</span>
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+          title={resolvedTheme === 'dark' ? t.configuracion.modoClaro : t.configuracion.modoOscuro}
+          aria-label={resolvedTheme === 'dark' ? t.configuracion.modoClaro : t.configuracion.modoOscuro}
+          className="h-9 w-9 focus-ring"
+        >
+          {!resolvedTheme ? <span className="h-4 w-4" /> : resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
 
         <NotificationsMenu />
