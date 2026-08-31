@@ -21,11 +21,11 @@ export function WidgetPicker({
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="relative">
+    <div className="relative z-30">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-ring cursor-pointer"
+        className="relative z-10 inline-flex items-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus-ring cursor-pointer"
         aria-haspopup="true"
         aria-expanded={open}
       >
@@ -38,10 +38,10 @@ export function WidgetPicker({
           <button
             type="button"
             aria-label="Cerrar"
-            className="fixed inset-0 z-20 cursor-default"
+            className="fixed inset-0 z-0 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border/60 bg-card p-3 shadow-xl animate-scale-in">
+          <div className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border/60 bg-card p-3 shadow-xl animate-scale-in">
             <div className="mb-2 flex items-center justify-between">
               <p className="text-sm font-semibold">Qué quieres ver</p>
               <button

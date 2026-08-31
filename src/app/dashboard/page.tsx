@@ -9,7 +9,6 @@ import type { CalendarioEvento } from '@/lib/types'
 import { formatCurrency, formatDateTime, toLocalDateStr } from '@/lib/utils'
 import { StatCard } from '@/components/shared/stat-card'
 import { Reveal } from '@/components/shared/reveal'
-import { AnimatedNumber } from '@/components/shared/animated-number'
 import { LogoMark } from '@/components/brand/logo-mark'
 import { Skeleton } from '@/components/ui/skeleton'
 import { WidgetPicker } from '@/components/shared/widget-picker'
@@ -226,8 +225,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Hero banner + widget picker */}
-      <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-primary/5 to-amber-500/5 pointer-events-none" />
+      <div className="glass-panel rounded-2xl p-6 md:p-8 relative">
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/25 via-primary/5 to-amber-500/5 pointer-events-none overflow-clip" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <LogoMark className="h-12 w-12 shrink-0" />
